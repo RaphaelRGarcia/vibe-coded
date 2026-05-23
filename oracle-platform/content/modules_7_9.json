@@ -1,0 +1,494 @@
+{
+  "7": {
+    "id": 7,
+    "title": "Fixed Assets (FA)",
+    "description": "Cadastro de ativos, depreciacao, transferencias, baixas, revalorizacao, integracao contabil",
+    "estimatedTime": "4h",
+    "ebsEquivalent": "EBS Fixed Assets",
+    "lesson": {
+      "sections": [
+        {
+          "title": "Visao Geral do Fixed Assets no Oracle Cloud",
+          "content": "<p>O modulo de Fixed Assets (FA) no Oracle Cloud Financials e responsavel por todo o ciclo de vida dos ativos fixos da organizacao: desde a aquisicao ate a baixa ou aposentadoria do ativo. Ele abrange depreciacao, transferencias entre departamentos ou localidades, revalorizacoes e a gestao de ativos em construcao (CIP).</p><p>No Oracle Cloud, o Fixed Assets faz parte do Fusion Applications e esta totalmente integrado com o General Ledger (GL), Accounts Payable (AP) e Projects. A interface moderna baseada em browser permite acesso via <strong>Navigator > Fixed Assets</strong> ou pela pesquisa global digitando o nome da tarefa desejada.</p><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, o modulo Fixed Assets era acessado via Forms e possuia uma estrutura de menus hierarquica (Assets > Asset Workbench). No Cloud, a navegacao e feita por tarefas funcionais agrupadas em cards, como 'Manage Assets', 'Add Asset', 'Run Depreciation'. A experiencia e mais intuitiva e orientada a tarefas, nao a menus tecnicos. Alem disso, no Cloud o processamento de depreciacao pode ser agendado via ESS (Enterprise Scheduler Service), substituindo o Concurrent Manager do EBS.</div><p>O Cloud FA suporta multiplos livros de ativos (Asset Books) por business unit, permitindo que a empresa mantenha depreciacao corporativa e fiscal simultaneamente. As regras contabeis sao definidas no nivel do livro, e cada livro pode ter seu proprio calendario de depreciacao, metodo e convencao de prorate.</p><p>Outro diferencial importante e a integracao nativa com o Oracle Projects Cloud. Ativos originados de projetos de capital (CAPEX) fluem automaticamente para o FA apos a capitalizacao, eliminando interfaces customizadas que eram comuns no EBS.</p>"
+        },
+        {
+          "title": "Asset Books: Corporate e Tax",
+          "content": "<p>Os <strong>Asset Books</strong> sao a estrutura fundamental do Fixed Assets. Cada book define um conjunto de regras de depreciacao, calendario fiscal e metodo contabil. No Oracle Cloud, voce configura os books em <strong>Setup and Maintenance > Fixed Assets > Manage Asset Books</strong>.</p><p>Existem dois tipos principais de books:</p><ul><li><strong>Corporate Book:</strong> Representa a depreciacao contabil (book depreciation) utilizada para fins de relatorios financeiros (IFRS, BR GAAP). E o livro principal e obrigatorio. Cada ativo deve pertencer a pelo menos um Corporate Book.</li><li><strong>Tax Book:</strong> Representa a depreciacao fiscal, utilizada para calcular impostos sobre renda. Um Tax Book sempre esta associado a um Corporate Book e herda informacoes base do ativo (custo, data de colocacao em servico), mas aplica regras de depreciacao diferentes conforme a legislacao tributaria.</li></ul><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, a configuracao de Asset Books era feita em Setup > Asset System Defaults > Book Controls. No Cloud, a configuracao esta em Setup and Maintenance, e os books sao associados a Business Units e Ledgers de forma mais explicita. No EBS, era possivel ter books do tipo 'Budget' alem de Corporate e Tax; no Cloud, essa funcionalidade foi simplificada e o foco esta em Corporate e Tax books.</div><p>Ao configurar um Corporate Book, voce define: o calendario de depreciacao (periodos mensais, trimestrais), a convencao de prorate padrao (que determina quando a depreciacao comeca para novos ativos), e o ledger associado para contabilizacao. Para Tax Books, voce tambem especifica qual Corporate Book e o book fonte.</p><div class='key-point'>Cada Business Unit pode ter multiplos Asset Books. Um ativo pode existir em um Corporate Book e em varios Tax Books simultaneamente, cada um com seu proprio calculo de depreciacao.</div><p>O Cloud tambem introduz o conceito de <strong>Asset Book Assignment</strong> por categoria, permitindo que apenas certas categorias de ativos sejam incluidas em determinados books. Isso e util quando a legislacao fiscal trata certos tipos de ativos de forma diferenciada.</p>"
+        },
+        {
+          "title": "Asset Categories e Setup Inicial",
+          "content": "<p>As <strong>Asset Categories</strong> sao agrupamentos logicos de ativos com caracteristicas semelhantes. Elas determinam as contas contabeis padrao (custo, depreciacao acumulada, despesa de depreciacao, ganho/perda na baixa) e as regras de depreciacao default para novos ativos.</p><p>No Oracle Cloud, voce configura categorias em <strong>Setup and Maintenance > Fixed Assets > Manage Asset Categories</strong>. Cada categoria possui:</p><ul><li><strong>Major Category:</strong> Agrupamento amplo (ex.: Veiculos, Moveis, Equipamentos de TI, Edificios)</li><li><strong>Minor Category:</strong> Subclassificacao mais detalhada (ex.: dentro de Veiculos: Caminhoes, Carros de Passeio)</li></ul><p>Apos definir a categoria, voce associa as <strong>Default Rules</strong> por Asset Book. Isso inclui: metodo de depreciacao, vida util padrao, convencao de prorate e contas contabeis.</p><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, as Asset Categories tinham uma estrutura de segmentos flexiveis (Category Flexfield com ate 7 segmentos). No Cloud, a categoria foi simplificada para Major e Minor Category, sem flexfields adicionais. Se voce precisa de atributos extras, utiliza-se Descriptive Flexfields (DFF) no nivel do ativo. Essa simplificacao facilita a configuracao, mas pode exigir repensar a estrutura de categorias se a empresa usava muitos segmentos no EBS.</div><p>Alem das categorias, o setup inicial do FA inclui:</p><ul><li><strong>Asset Locations:</strong> Definem a localizacao fisica dos ativos. No Cloud, utiliza-se a Location Flexfield.</li><li><strong>Asset Keys:</strong> Identificadores adicionais para agrupamento de relatorios.</li><li><strong>Prorate Conventions:</strong> Regras que determinam em qual periodo a depreciacao comeca e termina (ex.: Mid-Month, Mid-Quarter, Full-Month).</li></ul><div class='warning-box'>Atencao: No Cloud, a configuracao de categorias e suas regras contabeis deve ser feita ANTES de adicionar ativos. Alterar contas contabeis de uma categoria depois que ativos ja foram adicionados nao retroage para ativos existentes.</div><p>Navegacao para definir regras padrao por categoria: <strong>Setup and Maintenance > Fixed Assets > Manage Default Depreciation Rules</strong>.</p>"
+        },
+        {
+          "title": "Metodos de Adicao de Ativos",
+          "content": "<p>No Oracle Cloud Fixed Assets, existem diversos metodos para adicionar novos ativos ao sistema. A escolha do metodo depende do volume de ativos e da integracao com outros modulos.</p><p><strong>1. Adicao Manual (Quick Addition):</strong> Utilizado para adicionar ativos individualmente. Navegue ate <strong>Fixed Assets > Add Asset</strong>. Voce preenche: descricao, categoria, book, custo, data de colocacao em servico, localizacao e distribuicao contabil. E ideal para ativos de baixo volume ou ajustes pontuais.</p><p><strong>2. Mass Additions a partir do AP:</strong> Este e o metodo mais comum em operacoes de volume. Quando uma invoice do Accounts Payable e marcada como 'Track as Asset', ao ser paga ou contabilizada, ela gera automaticamente uma linha na interface de Mass Additions. O processo e:</p><div class='code-block'>AP Invoice (Track as Asset = Yes) > Pagamento/Contabilizacao > Mass Additions Queue > Post Mass Additions > Ativo criado no FA</div><p>No Cloud, voce gerencia as Mass Additions em <strong>Fixed Assets > Prepare Mass Additions</strong>. Cada linha pode ser revisada, a categoria pode ser atribuida ou alterada, e linhas podem ser agrupadas (merged) para formar um unico ativo a partir de multiplas invoices.</p><p><strong>3. Upload via FBDI (File-Based Data Import):</strong> O Oracle Cloud suporta carga em massa de ativos via planilhas CSV usando templates FBDI. Isso e especialmente util em migracoes ou aquisicoes de grandes volumes de ativos.</p><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, as Mass Additions vinham do AP via interface batch, e o processo era gerenciado no Asset Workbench > Mass Additions. No Cloud, o fluxo e similar, mas a interface de preparacao e mais visual e permite filtros avancados. Alem disso, no EBS existia o 'Mass Additions Create' concurrent program; no Cloud, o processo equivalente e o ESS job 'Transfer Assets to Fixed Assets'. Outra diferenca: no EBS havia o conceito de 'Detail Additions' e 'Summary Additions'; no Cloud, a logica de merge/split e feita diretamente na tela de Prepare Mass Additions.</div><p><strong>4. Integracao com Projects:</strong> Ativos de projetos de capital sao transferidos automaticamente apos a capitalizacao do projeto, gerando assets diretamente no FA com toda a rastreabilidade de custo.</p>"
+        },
+        {
+          "title": "Depreciacao: Metodos e Calculo",
+          "content": "<p>A depreciacao e o processo de alocacao sistematica do custo de um ativo ao longo de sua vida util. No Oracle Cloud FA, o calculo de depreciacao e executado periodicamente (geralmente mensal) e gera lancamentos contabeis automaticos no General Ledger.</p><p><strong>Metodos de Depreciacao Disponiveis:</strong></p><ul><li><strong>Straight-Line (Linha Reta):</strong> O custo depreciavel e dividido igualmente pela vida util. E o metodo mais comum para fins corporativos.</li><li><strong>Declining Balance (Saldo Decrescente):</strong> Aplica uma taxa fixa sobre o valor liquido contabil (NBV) a cada periodo. Resulta em depreciacao maior nos primeiros anos.</li><li><strong>Sum-of-Years-Digits:</strong> Metodo acelerado que atribui maior depreciacao nos anos iniciais usando uma fracao baseada na soma dos digitos dos anos.</li><li><strong>Units of Production:</strong> A depreciacao e calculada com base no uso real do ativo (horas de operacao, quilometros rodados), nao no tempo.</li><li><strong>Flat Rate:</strong> Uma taxa fixa e aplicada sobre o custo original a cada periodo, independente do valor residual.</li></ul><p>Para executar a depreciacao no Cloud, navegue ate <strong>Fixed Assets > Calculate Depreciation</strong>. Selecione o Asset Book e o periodo. O processo ESS calcula a depreciacao para todos os ativos elegíveis no book e periodo selecionados.</p><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, a depreciacao era executada pelo concurrent program 'Calculate Depreciation' e o resultado era revisado no Asset Workbench. No Cloud, o processo e similar via ESS, mas a revisao dos resultados e feita em 'Review Depreciation' com dashboards graficos e alertas de excecoes. Outra melhoria: no Cloud, e possivel fazer 'What-If Depreciation' para simular cenarios antes de executar oficialmente, funcionalidade que nao existia nativamente no EBS.</div><div class='key-point'>A depreciacao no Cloud so pode ser executada para periodos sequenciais. Voce nao pode pular periodos. Se um periodo foi aberto mas nao depreciado, ele deve ser processado antes do proximo.</div><p>Apos calcular a depreciacao, execute <strong>Create Accounting</strong> para gerar os lancamentos contabeis no Subledger Accounting (SLA) e transferi-los ao GL.</p>"
+        },
+        {
+          "title": "Transferencias, Baixas e Reinstatements",
+          "content": "<p>O ciclo de vida de um ativo frequentemente envolve movimentacoes que vao alem da simples depreciacao. O Oracle Cloud FA oferece funcionalidades completas para transferencias, baixas (retirements) e reinstituicoes (reinstatements).</p><p><strong>Transferencias de Ativos:</strong> Quando um ativo muda de departamento, localidade ou distribuicao contabil, voce realiza uma transferencia. No Cloud, navegue ate <strong>Fixed Assets > Transfer Assets</strong>. E possivel transferir: a distribuicao contabil (mudar o centro de custo), a localizacao fisica, o funcionario responsavel (employee assignment). Transferencias podem ser individuais ou em massa.</p><p><strong>Baixas (Retirements):</strong> A baixa representa a remocao de um ativo do patrimonio ativo da empresa, seja por venda, descarte, extravio ou obsolescencia. No Cloud, acesse <strong>Fixed Assets > Retire Assets</strong>. Voce informa: tipo de baixa (Sale, Abandonment, Theft), valor de recuperacao (proceeds of sale), custo de remocao e data da baixa. O sistema calcula automaticamente o ganho ou perda na baixa.</p><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, transferencias e retirements eram feitos no Asset Workbench, aba por aba. No Cloud, sao tarefas separadas com suas proprias telas e fluxos. Uma diferenca importante: no EBS, existia o 'Mass Retirements' como funcionalidade separada; no Cloud, voce pode fazer retirements em massa diretamente na tela de Retire Assets usando selecao multipla e filtros. Alem disso, no Cloud os retirements parciais (partial retirements) sao mais intuitivos, permitindo especificar unidades ou percentual a ser baixado.</div><p><strong>Reinstatements:</strong> Se uma baixa foi feita incorretamente, voce pode reinstituir o ativo. Navegue ate <strong>Fixed Assets > Reinstate Assets</strong>. O reinstatement reverte a baixa e restaura o ativo ao seu estado anterior, incluindo a depreciacao acumulada ate a data da baixa. No Cloud, o reinstatement deve ser feito no mesmo periodo ou em periodos subsequentes a baixa.</p><div class='warning-box'>Atencao: Apos executar 'Create Accounting' para um periodo com baixas, o reinstatement gerara lancamentos reversos no GL. Certifique-se de que o periodo contabil esta aberto antes de reinstituir ativos.</div><p><strong>Revalorizacao (Revaluation):</strong> O Cloud FA permite revalorizar ativos para refletir mudancas no valor justo. Navegue ate <strong>Fixed Assets > Revalue Assets</strong>. Voce pode revalorizar por categoria, especificando um percentual ou valor absoluto. A revalorizacao ajusta o custo e a depreciacao acumulada proporcionalmente.</p>"
+        },
+        {
+          "title": "CIP Assets e Integracao com GL e AP",
+          "content": "<p><strong>CIP (Construction in Progress)</strong> refere-se a ativos que estao em processo de construcao ou montagem e ainda nao foram colocados em servico. No Oracle Cloud FA, os ativos CIP sao gerenciados com um status especial que impede o calculo de depreciacao ate que sejam capitalizados.</p><p>Para criar um ativo CIP, navegue ate <strong>Fixed Assets > Add Asset</strong> e selecione o tipo 'CIP'. Voce pode adicionar custos incrementais ao ativo CIP ao longo do tempo, acumulando todos os gastos ate que o ativo esteja pronto. Quando o ativo estiver concluido, execute a <strong>Capitalizacao</strong> em <strong>Fixed Assets > Capitalize CIP Assets</strong>. Isso muda o status do ativo de CIP para Capitalized e inicia o calculo de depreciacao a partir da data de colocacao em servico.</p><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, os CIP assets tinham uma gestao mais simples, frequentemente alimentados via Mass Additions do AP ou do Projects. No Cloud, a gestao de CIP e mais robusta com rastreabilidade completa de custos adicionados. Alem disso, a integracao com o Oracle Projects Cloud permite que custos de projeto fluam para CIP automaticamente via 'Capitalize Assets' process no Projects, e depois sejam capitalizados no FA quando o projeto estiver concluido.</div><p><strong>Integracao com GL:</strong> Toda movimentacao no FA (adicao, depreciacao, transferencia, baixa, revalorizacao) gera eventos contabeis no Subledger Accounting (SLA). O processo <strong>Create Accounting</strong> transforma esses eventos em lancamentos contabeis e os transfere para o General Ledger. As contas utilizadas sao derivadas da combinacao de categoria do ativo + distribuicao contabil + regras do SLA.</p><p><strong>Integracao com AP:</strong> A integracao principal se da via Mass Additions. Invoices do AP marcadas como 'Track as Asset' fluem para a fila de Mass Additions do FA. Apos aprovacao, tornam-se ativos. No Cloud, esta integracao e automatica e nao requer interfaces customizadas.</p><div class='key-point'>No Cloud, o Create Accounting do Fixed Assets deve ser executado ANTES do fechamento do periodo no GL. A sequencia correta e: Calculate Depreciation > Create Accounting (FA) > Transfer to GL > Close GL Period.</div><p>O Cloud tambem permite drill-down completo: a partir de um journal entry no GL, voce pode navegar diretamente ate o ativo que originou o lancamento, facilitando auditorias e conciliacoes.</p>"
+        }
+      ],
+      "keyPoints": [
+        "Asset Books (Corporate e Tax) definem regras independentes de depreciacao e contabilizacao para o mesmo ativo, permitindo conformidade simultanea com normas contabeis e fiscais.",
+        "Mass Additions do AP e o metodo mais eficiente para adicionar ativos em volume, substituindo interfaces customizadas do EBS por um fluxo nativo e integrado.",
+        "A depreciacao no Cloud e processada via ESS jobs e deve seguir a sequencia de periodos sem pulos, com Create Accounting obrigatorio antes do fechamento do GL.",
+        "CIP assets permitem acumular custos de construcao sem depreciar, e a capitalizacao muda o status e inicia a depreciacao automaticamente.",
+        "O Cloud oferece funcionalidade de What-If Depreciation para simulacao de cenarios, uma melhoria significativa em relacao ao EBS."
+      ],
+      "practicalExercises": [
+        "Exercicio 1: Configure um Corporate Book chamado 'CORP_BR' com calendario mensal e convencao de prorate Mid-Month. Em seguida, configure um Tax Book chamado 'TAX_BR' associado ao Corporate Book. Defina pelo menos 3 Asset Categories (Veiculos, Equipamentos de TI, Moveis) com regras de depreciacao diferentes em cada book.",
+        "Exercicio 2: Crie uma invoice no AP com 3 linhas marcadas como 'Track as Asset'. Processe o pagamento e execute o job 'Transfer Assets to Fixed Assets'. Na tela de Prepare Mass Additions, faca o merge de 2 linhas em um unico ativo e poste todas as mass additions. Verifique os ativos criados.",
+        "Exercicio 3: Adicione manualmente um ativo CIP com custo inicial de R$ 500.000. Adicione 3 custos incrementais ao longo de 3 periodos. Capitalizacao o ativo, execute a depreciacao por 2 periodos e depois faca a baixa parcial (50%) por venda. Verifique o calculo de ganho/perda.",
+        "Exercicio 4: Execute o processo de depreciacao para o periodo corrente, revise os resultados no dashboard de Review Depreciation, execute o Create Accounting e valide os journals gerados no GL fazendo drill-down ate o ativo de origem."
+      ]
+    },
+    "quiz": [
+      {
+        "question": "No Oracle Cloud Fixed Assets, qual e a diferenca principal entre um Corporate Book e um Tax Book?",
+        "options": [
+          "O Corporate Book calcula depreciacao contabil (IFRS/BR GAAP) enquanto o Tax Book calcula depreciacao fiscal conforme legislacao tributaria",
+          "O Corporate Book e obrigatorio apenas para empresas publicas, enquanto o Tax Book e obrigatorio para todas",
+          "O Tax Book e independente e nao precisa estar associado a um Corporate Book",
+          "O Corporate Book e usado apenas para ativos tangiveis, enquanto o Tax Book e para intangiveis"
+        ],
+        "correctIndex": 0,
+        "explanation": "O Corporate Book representa a depreciacao contabil para fins de relatorios financeiros (IFRS, BR GAAP), enquanto o Tax Book aplica regras de depreciacao conforme a legislacao fiscal. O Tax Book sempre esta associado a um Corporate Book e herda informacoes base do ativo."
+      },
+      {
+        "question": "No EBS, as Asset Categories tinham uma estrutura de segmentos flexiveis (Category Flexfield). Como isso mudou no Oracle Cloud?",
+        "options": [
+          "No Cloud, a estrutura de categorias continua identica ao EBS com ate 7 segmentos",
+          "No Cloud, a categoria foi simplificada para Major Category e Minor Category, sem flexfields de categoria adicionais",
+          "No Cloud, nao existem mais categorias de ativos",
+          "No Cloud, as categorias sao definidas automaticamente pelo sistema com base no fornecedor"
+        ],
+        "correctIndex": 1,
+        "explanation": "No Oracle Cloud, a estrutura de categorias foi simplificada para apenas Major Category e Minor Category, eliminando os flexfields de categoria do EBS. Para atributos adicionais, utilizam-se Descriptive Flexfields (DFF) no nivel do ativo."
+      },
+      {
+        "question": "Qual e o fluxo correto para adicionar ativos via Mass Additions a partir do Accounts Payable no Oracle Cloud?",
+        "options": [
+          "Criar ativo no FA > Associar invoice do AP > Pagar invoice",
+          "AP Invoice (Track as Asset) > Pagamento/Contabilizacao > Mass Additions Queue > Post Mass Additions > Ativo criado",
+          "AP Invoice > GL Journal > Mass Additions > Ativo criado",
+          "Criar PO > Recebimento > AP Invoice > Ativo criado automaticamente"
+        ],
+        "correctIndex": 1,
+        "explanation": "O fluxo correto comeca com a invoice do AP marcada como 'Track as Asset'. Apos pagamento ou contabilizacao, a linha flui para a fila de Mass Additions no FA. O usuario revisa, atribui categorias e posta as mass additions para criar os ativos."
+      },
+      {
+        "question": "No Oracle Cloud, qual processo substitui o Concurrent Manager do EBS para executar a depreciacao?",
+        "options": [
+          "Oracle Workflow",
+          "BPEL Process Manager",
+          "Enterprise Scheduler Service (ESS)",
+          "Oracle Data Integrator (ODI)"
+        ],
+        "correctIndex": 2,
+        "explanation": "No Oracle Cloud, o Enterprise Scheduler Service (ESS) substitui o Concurrent Manager do EBS. Todos os processos batch, incluindo Calculate Depreciation, sao executados como ESS jobs, que podem ser agendados e monitorados pela interface do Cloud."
+      },
+      {
+        "question": "Um ativo CIP (Construction in Progress) no Oracle Cloud:",
+        "options": [
+          "E depreciado normalmente desde a data de criacao",
+          "Nao pode receber custos adicionais apos a criacao",
+          "Nao e depreciado ate ser capitalizado e colocado em servico",
+          "Deve ser baixado ao final da construcao"
+        ],
+        "correctIndex": 2,
+        "explanation": "Ativos CIP nao sao depreciados ate serem capitalizados. A capitalizacao muda o status do ativo de CIP para Capitalized, e a depreciacao comeca a ser calculada a partir da data de colocacao em servico (date placed in service)."
+      },
+      {
+        "question": "Ao realizar um retirement parcial no Oracle Cloud FA, o que o sistema calcula automaticamente?",
+        "options": [
+          "Apenas o custo proporcional a ser removido",
+          "O ganho ou perda na baixa, considerando custo proporcional, depreciacao acumulada proporcional e valor de recuperacao",
+          "Apenas a depreciacao futura a ser cancelada",
+          "O valor de mercado do ativo restante"
+        ],
+        "correctIndex": 1,
+        "explanation": "No retirement parcial, o sistema calcula automaticamente o ganho ou perda considerando a proporcao do custo baixado, a depreciacao acumulada correspondente e o valor de recuperacao (proceeds of sale) informado pelo usuario."
+      },
+      {
+        "question": "Qual e a sequencia correta de processos no fechamento de periodo do Fixed Assets no Oracle Cloud?",
+        "options": [
+          "Close GL Period > Create Accounting > Calculate Depreciation",
+          "Create Accounting > Calculate Depreciation > Transfer to GL",
+          "Calculate Depreciation > Create Accounting > Transfer to GL > Close GL Period",
+          "Transfer to GL > Calculate Depreciation > Create Accounting"
+        ],
+        "correctIndex": 2,
+        "explanation": "A sequencia correta e: primeiro Calculate Depreciation para calcular a depreciacao de todos os ativos, depois Create Accounting para gerar os lancamentos no SLA, depois Transfer to GL para enviar ao General Ledger, e por fim fechar o periodo no GL."
+      },
+      {
+        "question": "No Oracle Cloud FA, o que acontece quando voce reinstituir (reinstate) um ativo que foi baixado?",
+        "options": [
+          "O ativo e criado como um novo ativo com novo numero",
+          "O ativo e restaurado ao estado anterior a baixa, incluindo depreciacao acumulada, e lancamentos reversos sao gerados no GL",
+          "Apenas o custo e restaurado, mas a depreciacao acumulada e zerada",
+          "O reinstatement so pode ser feito no mesmo periodo da baixa"
+        ],
+        "correctIndex": 1,
+        "explanation": "O reinstatement reverte a baixa completamente, restaurando o ativo ao seu estado anterior com custo original e depreciacao acumulada. Se o Create Accounting ja foi executado para o periodo da baixa, lancamentos reversos serao gerados no GL."
+      },
+      {
+        "question": "Qual funcionalidade do Oracle Cloud FA NAO existia nativamente no EBS?",
+        "options": [
+          "Depreciacao pelo metodo de linha reta",
+          "What-If Depreciation para simulacao de cenarios",
+          "Mass Additions a partir do AP",
+          "Transferencia de ativos entre departamentos"
+        ],
+        "correctIndex": 1,
+        "explanation": "O What-If Depreciation, que permite simular cenarios de depreciacao antes de executar oficialmente, e uma funcionalidade nativa do Oracle Cloud FA que nao existia no EBS. As demais funcionalidades ja estavam disponiveis no EBS."
+      },
+      {
+        "question": "No contexto de integracao FA-GL no Oracle Cloud, como funciona o drill-down contabil?",
+        "options": [
+          "Nao e possivel fazer drill-down do GL para o FA no Cloud",
+          "O drill-down requer relatorios customizados em BI Publisher",
+          "A partir de um journal entry no GL, e possivel navegar diretamente ate o ativo que originou o lancamento",
+          "O drill-down so funciona para lancamentos de depreciacao, nao para baixas"
+        ],
+        "correctIndex": 2,
+        "explanation": "No Oracle Cloud, o Subledger Accounting (SLA) permite drill-down completo: a partir de qualquer journal entry no GL originado do FA, voce pode navegar diretamente ate o ativo, a transacao e os detalhes que geraram o lancamento, facilitando auditorias."
+      }
+    ]
+  },
+  "8": {
+    "id": 8,
+    "title": "Cash Management e Conciliacao Bancaria",
+    "description": "Contas bancarias, extratos, conciliacao automatica, posicao de caixa, metodos de pagamento, formatos eletronicos",
+    "estimatedTime": "4h",
+    "ebsEquivalent": "EBS Cash Management",
+    "lesson": {
+      "sections": [
+        {
+          "title": "Visao Geral do Cash Management no Oracle Cloud",
+          "content": "<p>O <strong>Cash Management</strong> no Oracle Cloud Financials e o modulo responsavel por gerenciar contas bancarias, processar extratos bancarios, realizar conciliacao bancaria e fornecer visibilidade sobre a posicao de caixa da organizacao. Ele atua como ponto central de integracao entre os modulos de Accounts Payable (pagamentos), Accounts Receivable (recebimentos) e o General Ledger.</p><p>No Oracle Cloud, o Cash Management esta acessivel via <strong>Navigator > Cash Management</strong>, com tarefas organizadas em cards funcionais como 'Bank Statements and Reconciliation', 'Cash Positioning', 'Bank Account Management' e 'Cash Forecasting'.</p><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, o Cash Management era um modulo separado com sua propria responsabilidade e menus (Cash Management > Bank Statements, Bank Reconciliation). No Cloud, o modulo foi expandido e integrado de forma mais profunda. A principal evolucao e a capacidade de conciliacao automatica baseada em regras configuraveis, que no EBS exigia customizacoes extensivas. Alem disso, o Cloud introduz o Cash Positioning e Cash Forecasting como funcionalidades nativas integradas, que no EBS requeriam modulos adicionais ou solucoes de terceiros.</div><p>O fluxo tipico do Cash Management no Cloud e: configurar contas bancarias > receber extratos bancarios (manual ou eletronicamente) > executar conciliacao automatica > resolver itens nao conciliados manualmente > gerar relatorios de posicao de caixa.</p><p>O Cloud Cash Management tambem suporta cenarios multi-moeda, multiplos bancos e multiplas business units, com controle granular de seguranca por conta bancaria.</p>"
+        },
+        {
+          "title": "Configuracao de Contas Bancarias",
+          "content": "<p>A configuracao de contas bancarias e o primeiro passo no setup do Cash Management. No Oracle Cloud, as contas bancarias sao gerenciadas centralmente e compartilhadas entre modulos (AP, AR, Cash Management).</p><p>A hierarquia de configuracao e: <strong>Bank > Branch > Bank Account</strong>. Navegue ate <strong>Setup and Maintenance > Cash Management > Manage Banks</strong> para configurar.</p><p><strong>1. Configurar o Banco (Bank):</strong> Defina o nome do banco, codigo SWIFT/BIC, pais. Navegacao: <strong>Manage Banks > Create</strong>.</p><p><strong>2. Configurar a Agencia (Branch):</strong> Associe ao banco, defina o numero da agencia, endereco. Navegacao: dentro do banco, clique em <strong>Manage Bank Branches</strong>.</p><p><strong>3. Configurar a Conta Bancaria (Bank Account):</strong> Este e o nivel mais detalhado. Defina: numero da conta, moeda, Legal Entity associada, GL Cash Account (conta contabil de caixa), Business Units que podem usar a conta, e os usos permitidos (Payable, Receivable, Payroll, netting).</p><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, a configuracao de bancos era feita em AP > Setup > Payment > Banks, e cada modulo (AP, AR, CE) tinha sua propria visao da conta bancaria. No Cloud, existe um repositorio centralizado de contas bancarias (Cash Management > Bank Account Management) que e compartilhado entre todos os modulos. Isso elimina duplicacoes e inconsistencias que eram comuns no EBS. Outra diferenca: no EBS, a conta bancaria era associada a um Operating Unit; no Cloud, ela e associada a uma Legal Entity e pode ser compartilhada entre multiplas Business Units.</div><div class='key-point'>No Cloud, uma unica conta bancaria pode ser associada a multiplas Business Units e usada tanto para pagamentos (AP) quanto para recebimentos (AR). O controle de acesso e feito via Data Security policies.</div><p>Apos configurar a conta, defina os <strong>Bank Account Controls</strong>: tolerancias para conciliacao, contas contabeis para taxas bancarias (bank charges), juros recebidos/pagos e diferencas de conciliacao.</p>"
+        },
+        {
+          "title": "Processamento de Extratos Bancarios",
+          "content": "<p>O processamento de extratos bancarios e a atividade core do Cash Management. No Oracle Cloud, os extratos podem ser carregados de forma manual ou automatica, e servem como base para a conciliacao bancaria.</p><p><strong>Carga Manual de Extratos:</strong> Navegue ate <strong>Cash Management > Create Bank Statement</strong>. Voce informa: conta bancaria, data do extrato, saldo de abertura e fechamento, e depois adiciona cada linha do extrato manualmente (debitos e creditos). Este metodo e usado para bancos que nao fornecem arquivos eletronicos.</p><p><strong>Carga Automatica de Extratos:</strong> E o metodo preferido para operacoes de volume. O Cloud suporta os seguintes formatos eletronicos:</p><ul><li><strong>BAI2:</strong> Formato padrao americano amplamente usado. Arquivo de texto com codigos de transacao padronizados.</li><li><strong>CAMT.053:</strong> Formato ISO 20022 baseado em XML, padrao europeu e cada vez mais adotado globalmente.</li><li><strong>SWIFT MT940:</strong> Formato SWIFT para extratos de final de dia.</li><li><strong>Formato customizado:</strong> Mapeamentos configuraveis para formatos proprietarios de bancos locais.</li></ul><p>Para carregar automaticamente, navegue ate <strong>Cash Management > Load Bank Statement</strong> e faca upload do arquivo. O sistema valida o formato, o saldo e cria o extrato automaticamente.</p><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, a carga de extratos era feita via Bank Statement Loader usando SQL*Loader com arquivos de mapeamento complexos (Bank Statement Mapping). No Cloud, o processo foi simplificado: o upload e feito via interface web, e os mapeamentos para formatos padrao (BAI2, CAMT) ja vem pre-configurados. Para formatos customizados, o Cloud usa o 'Bank Statement Transaction Creation Rule' com mapeamentos visuais, eliminando a necessidade de scripts SQL*Loader. Essa simplificacao reduz drasticamente o tempo de setup.</div><div class='warning-box'>Atencao: Ao carregar extratos eletronicos, valide sempre o saldo de abertura do extrato contra o saldo de fechamento do extrato anterior. Divergencias indicam extratos faltantes ou fora de sequencia.</div>"
+        },
+        {
+          "title": "Conciliacao Bancaria: Regras e Processo",
+          "content": "<p>A conciliacao bancaria e o processo de comparar as transacoes do extrato bancario com as transacoes registradas no sistema (pagamentos do AP, recebimentos do AR, transferencias, journals manuais) para garantir que os saldos estejam corretos.</p><p>No Oracle Cloud, a conciliacao pode ser <strong>automatica</strong> ou <strong>manual</strong>, e e gerenciada em <strong>Cash Management > Bank Statements and Reconciliation</strong>.</p><p><strong>Conciliacao Automatica:</strong> O Cloud utiliza <strong>Reconciliation Rules</strong> configuraveis que definem criterios de matching entre linhas do extrato e transacoes do sistema. As regras sao avaliadas em sequencia de prioridade. Exemplos de criterios:</p><ul><li>Match por numero de referencia do pagamento</li><li>Match por valor exato e data</li><li>Match por faixa de valor com tolerancia configuravel</li><li>Match de um-para-muitos (uma linha do extrato contra multiplas transacoes do sistema)</li><li>Match de muitos-para-um (multiplas linhas do extrato contra uma transacao)</li></ul><p>Para configurar regras, navegue ate <strong>Setup and Maintenance > Cash Management > Manage Bank Statement Transaction Creation Rules</strong> e <strong>Manage Reconciliation Matching Rules</strong>.</p><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, a conciliacao automatica (AutoReconciliation) era limitada e frequentemente exigia customizacoes significativas para cenarios complexos como one-to-many matching. No Cloud, o engine de reconciliacao e muito mais robusto: suporta nativamente matching 1:1, 1:N, N:1 e N:N. Alem disso, no Cloud as regras de tolerancia (por valor ou percentual) sao configuraveis diretamente na interface, enquanto no EBS isso requeria parametros globais menos flexiveis. O resultado e uma taxa de conciliacao automatica significativamente maior no Cloud.</div><p><strong>Conciliacao Manual:</strong> Para itens nao reconciliados automaticamente, navegue ate o extrato e use a funcao <strong>Reconcile</strong> para fazer match manual. O Cloud permite pesquisar transacoes disponiveis para match com filtros avancados.</p><p><strong>Criacao de Transacoes:</strong> Se uma linha do extrato nao tem transacao correspondente no sistema (ex.: taxa bancaria, juros), o Cloud permite criar a transacao (journal, miscellaneous receipt ou payment) diretamente a partir da linha do extrato, agilizando a conciliacao.</p>"
+        },
+        {
+          "title": "Cash Positioning e Cash Forecasting",
+          "content": "<p>Alem da conciliacao bancaria, o Cash Management no Oracle Cloud oferece ferramentas avancadas para gestao de caixa: <strong>Cash Positioning</strong> (posicao atual) e <strong>Cash Forecasting</strong> (previsao futura).</p><p><strong>Cash Positioning:</strong> Fornece uma visao em tempo real dos saldos de caixa de todas as contas bancarias da organizacao. Navegue ate <strong>Cash Management > Cash Position</strong>. O dashboard exibe:</p><ul><li>Saldo bancario atual (conforme ultimo extrato)</li><li>Saldo contabil (conforme registros do sistema)</li><li>Transacoes em transito (pagamentos emitidos mas ainda nao compensados)</li><li>Posicao liquida consolidada por banco, moeda ou Legal Entity</li></ul><p>Voce pode configurar <strong>Cash Position Templates</strong> que definem quais fontes de dados incluir na posicao: extratos bancarios, pagamentos pendentes do AP, recebimentos pendentes do AR, folha de pagamento, entre outros.</p><p><strong>Cash Forecasting:</strong> Projeta os fluxos de caixa futuros com base em dados de diversas fontes. Navegue ate <strong>Cash Management > Cash Forecast</strong>. As fontes incluem:</p><ul><li>Invoices do AP (saidas futuras por data de vencimento)</li><li>Invoices do AR (entradas futuras por data de vencimento)</li><li>Ordens de compra comprometidas</li><li>Ordens de venda em aberto</li><li>Lancamentos recorrentes programados</li></ul><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, o Cash Forecasting era uma funcionalidade basica dentro do Cash Management, com opcoes limitadas de fontes de dados e apresentacao. No Cloud, o Cash Forecasting foi completamente redesenhado com dashboards interativos, graficos de tendencia e drill-down para detalhes transacionais. Alem disso, o Cloud permite criar multiplos cenarios de forecast (otimista, pessimista, realista) e compara-los lado a lado. O Cash Positioning, que no EBS era muito limitado, no Cloud oferece visibilidade consolidada em tempo real com atualizacao automatica conforme novos extratos sao processados.</div><div class='key-point'>O Cash Positioning atualiza automaticamente quando novos extratos bancarios sao processados ou quando novas transacoes sao registradas no AP/AR, fornecendo uma visao sempre atualizada da liquidez da empresa.</div>"
+        },
+        {
+          "title": "Metodos de Pagamento e Formatos Eletronicos",
+          "content": "<p>O Cash Management no Oracle Cloud trabalha em conjunto com o <strong>Payments module</strong> (parte do AP) para gerenciar os metodos e formatos de pagamento. A configuracao correta dos metodos de pagamento e essencial para que os extratos bancarios possam ser conciliados adequadamente.</p><p><strong>Payment Methods:</strong> Definem como os pagamentos sao efetuados. Navegue ate <strong>Setup and Maintenance > Payments > Manage Payment Methods</strong>. Exemplos comuns:</p><ul><li><strong>Check (Cheque):</strong> Pagamento via cheque fisico, com numeracao sequencial controlada pelo sistema.</li><li><strong>Electronic (EFT/Wire):</strong> Transferencia eletronica, gerando arquivo de remessa para o banco.</li><li><strong>Manual:</strong> Pagamentos registrados manualmente (ex.: TED feita diretamente no internet banking).</li></ul><p><strong>Payment Process Profiles:</strong> No Cloud, os <strong>Payment Process Profiles (PPP)</strong> substituem os antigos Payment Documents e Payment Formats do EBS. O PPP define: o formato do arquivo de pagamento (XML, texto), o programa de impressao de cheques, regras de agrupamento de pagamentos e o processamento eletronico.</p><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, a configuracao de pagamentos envolvia Payment Documents, Payment Formats (customizados via Oracle Reports ou Data Template XML) e Bank Account Uses. No Cloud, tudo foi consolidado no Payment Process Profile (PPP), que centraliza formato, validacao, impressao e transmissao. Os formatos de pagamento no Cloud sao baseados em templates BI Publisher (XML/RTF), e varios formatos padrao ja vem pre-configurados (NACHA para ACH nos EUA, CNAB para o Brasil). Essa consolidacao simplifica a manutencao e reduz a necessidade de customizacoes.</div><p><strong>Formatos de Extrato Bancario:</strong> Alem dos formatos de pagamento, e importante configurar os formatos de extrato para carga automatica. O Cloud suporta nativamente BAI2 e CAMT.053 (ISO 20022). Para o Brasil, e possivel configurar formatos CNAB (240 ou 400 posicoes) usando mapeamentos customizados no <strong>Bank Statement Transaction Creation Rule</strong>.</p><div class='warning-box'>Atencao: Ao implementar formatos eletronicos para o Brasil, verifique a compatibilidade do layout CNAB especifico de cada banco (Bradesco, Itau, Banco do Brasil). Cada banco pode ter variacoes no layout que exigem ajustes no mapeamento.</div>"
+        },
+        {
+          "title": "Integracao com AP, AR e GL",
+          "content": "<p>O Cash Management no Oracle Cloud e um modulo altamente integrado, servindo como ponto de convergencia entre Accounts Payable, Accounts Receivable e General Ledger. Compreender essas integracoes e essencial para uma conciliacao bancaria eficiente.</p><p><strong>Integracao com Accounts Payable (AP):</strong> Quando pagamentos sao processados no AP (via Payment Process Request), eles se tornam disponiveis para conciliacao no Cash Management. O fluxo e: criar payment batch no AP > aprovar > formatar arquivo de pagamento > enviar ao banco > pagamento compensado no extrato > conciliacao no Cash Management. Os pagamentos aparecem como 'Negotiable' no status e ficam disponiveis para match com linhas do extrato bancario.</p><p><strong>Integracao com Accounts Receivable (AR):</strong> Os recebimentos (receipts) criados no AR sao igualmente disponiveis para conciliacao. Quando um deposito aparece no extrato bancario, ele pode ser reconciliado com um receipt do AR. O Cloud tambem suporta a criacao automatica de receipts a partir de linhas do extrato (Auto-Receipt Creation), agilizando o processo para empresas com alto volume de recebimentos.</p><p><strong>Integracao com General Ledger (GL):</strong> O Cash Management interage com o GL de duas formas: (1) os bank statements podem ser conciliados com journals manuais do GL (ex.: transferencias entre contas), e (2) o processo de Create Accounting gera lancamentos contabeis para transacoes criadas diretamente no Cash Management (taxas bancarias, juros, ajustes de conciliacao).</p><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, a integracao entre Cash Management e AP/AR era baseada em interfaces batch com tabelas intermediarias (CE_STATEMENT_LINES, etc.). No Cloud, a integracao e em tempo real: assim que um pagamento e contabilizado no AP ou um receipt e criado no AR, ele fica imediatamente disponivel para conciliacao. Isso elimina delays de interface e melhora a acuracidade da conciliacao. Outra melhoria: no EBS, a reconciliacao de journals do GL era limitada; no Cloud, qualquer journal com conta de caixa pode ser candidato a conciliacao.</div><div class='key-point'>No Cloud, a integracao em tempo real entre AP, AR e Cash Management significa que nao e mais necessario executar programas de interface periodicos. Transacoes ficam disponiveis para conciliacao imediatamente apos serem contabilizadas no modulo de origem.</div><p>Para garantir a integridade da conciliacao, e fundamental que as contas contabeis de caixa (GL Cash Accounts) configuradas nas contas bancarias sejam as mesmas utilizadas nas regras contabeis do AP e AR.</p>"
+        }
+      ],
+      "keyPoints": [
+        "O Cloud centraliza a gestao de contas bancarias em um unico repositorio compartilhado entre AP, AR e Cash Management, eliminando duplicacoes do EBS.",
+        "A conciliacao automatica no Cloud suporta nativamente matching 1:1, 1:N, N:1 e N:N com regras de tolerancia configuraveis, superando as limitacoes do EBS.",
+        "Cash Positioning e Cash Forecasting sao funcionalidades nativas e avancadas no Cloud, com dashboards interativos e atualizacao em tempo real.",
+        "Os Payment Process Profiles (PPP) consolidam toda a configuracao de formato, validacao e transmissao de pagamentos em um unico lugar.",
+        "A integracao entre Cash Management e AP/AR no Cloud e em tempo real, eliminando a necessidade de programas de interface periodicos."
+      ],
+      "practicalExercises": [
+        "Exercicio 1: Configure uma conta bancaria completa: crie o banco, agencia e conta. Associe a conta a uma Legal Entity e duas Business Units. Defina as contas contabeis para caixa, taxas bancarias e juros. Configure os usos para Payable e Receivable.",
+        "Exercicio 2: Carregue um extrato bancario no formato BAI2 (ou crie um manualmente com pelo menos 10 transacoes). Configure 3 reconciliation matching rules com prioridades diferentes. Execute a conciliacao automatica e analise a taxa de matching. Resolva os itens pendentes manualmente.",
+        "Exercicio 3: Configure um template de Cash Position incluindo: saldos de extrato, pagamentos pendentes do AP e recebimentos pendentes do AR. Execute o Cash Position e analise a liquidez por banco e por moeda. Em seguida, crie um Cash Forecast para os proximos 30 dias.",
+        "Exercicio 4: Realize o ciclo completo de integracao: crie e pague uma invoice no AP, crie um receipt no AR, carregue um extrato bancario contendo ambas as transacoes, execute a conciliacao automatica e verifique que os journals de conciliacao foram criados corretamente no GL."
+      ]
+    },
+    "quiz": [
+      {
+        "question": "No Oracle Cloud, qual e a hierarquia correta para configuracao de contas bancarias?",
+        "options": [
+          "Bank Account > Branch > Bank",
+          "Legal Entity > Bank > Bank Account",
+          "Bank > Branch > Bank Account",
+          "Business Unit > Bank > Branch > Bank Account"
+        ],
+        "correctIndex": 2,
+        "explanation": "A hierarquia correta e Bank > Branch > Bank Account. Primeiro configura-se o banco, depois a agencia (branch) dentro do banco, e por fim a conta bancaria (bank account) dentro da agencia."
+      },
+      {
+        "question": "No EBS, a configuracao de bancos era feita no modulo AP. Como isso mudou no Oracle Cloud?",
+        "options": [
+          "Continua sendo configurado no AP",
+          "Existe um repositorio centralizado de contas bancarias compartilhado entre todos os modulos (AP, AR, Cash Management)",
+          "Cada modulo mantem sua propria copia da conta bancaria",
+          "A configuracao de bancos foi movida para o General Ledger"
+        ],
+        "correctIndex": 1,
+        "explanation": "No Oracle Cloud, existe um repositorio centralizado de contas bancarias (Cash Management > Bank Account Management) que e compartilhado entre todos os modulos. Isso elimina duplicacoes e inconsistencias que eram comuns no EBS."
+      },
+      {
+        "question": "Quais formatos de extrato bancario eletronico o Oracle Cloud suporta nativamente?",
+        "options": [
+          "Apenas CSV e Excel",
+          "BAI2, CAMT.053 (ISO 20022) e SWIFT MT940, alem de formatos customizados",
+          "Apenas o formato OFX",
+          "Apenas BAI2"
+        ],
+        "correctIndex": 1,
+        "explanation": "O Oracle Cloud suporta nativamente os formatos BAI2, CAMT.053 (ISO 20022) e SWIFT MT940. Alem disso, permite configurar formatos customizados usando mapeamentos visuais no Bank Statement Transaction Creation Rule."
+      },
+      {
+        "question": "No EBS, a carga de extratos bancarios usava SQL*Loader com arquivos de mapeamento. Como o Cloud simplificou esse processo?",
+        "options": [
+          "O Cloud ainda usa SQL*Loader",
+          "O upload e feito via interface web com mapeamentos pre-configurados para formatos padrao e mapeamentos visuais para formatos customizados",
+          "O Cloud nao suporta carga automatica de extratos",
+          "A carga e feita exclusivamente via web service REST"
+        ],
+        "correctIndex": 1,
+        "explanation": "No Cloud, o processo foi simplificado: o upload e feito via interface web, os mapeamentos para formatos padrao (BAI2, CAMT) ja vem pre-configurados, e para formatos customizados usa-se mapeamentos visuais, eliminando a necessidade de scripts SQL*Loader."
+      },
+      {
+        "question": "Qual tipo de matching de conciliacao o Oracle Cloud suporta que era limitado no EBS?",
+        "options": [
+          "Matching 1:1 (uma linha do extrato para uma transacao)",
+          "Matching 1:N, N:1 e N:N (um-para-muitos, muitos-para-um, muitos-para-muitos)",
+          "Matching por data",
+          "Matching por moeda"
+        ],
+        "correctIndex": 1,
+        "explanation": "O Cloud suporta nativamente matching 1:1, 1:N, N:1 e N:N. No EBS, o AutoReconciliation era limitado principalmente a matching 1:1, e cenarios mais complexos como one-to-many exigiam customizacoes significativas."
+      },
+      {
+        "question": "No Oracle Cloud, o que acontece quando uma linha do extrato bancario nao tem transacao correspondente no sistema?",
+        "options": [
+          "A linha e automaticamente descartada",
+          "O sistema permite criar a transacao (journal, receipt ou payment) diretamente a partir da linha do extrato",
+          "A conciliacao do extrato inteiro e rejeitada",
+          "A linha fica permanentemente sem conciliacao"
+        ],
+        "correctIndex": 1,
+        "explanation": "O Cloud permite criar transacoes diretamente a partir de linhas nao conciliadas do extrato. Por exemplo, uma taxa bancaria pode gerar um journal, ou um deposito nao identificado pode gerar um miscellaneous receipt. Isso agiliza a conciliacao completa do extrato."
+      },
+      {
+        "question": "No Oracle Cloud, como o Cash Positioning difere do Cash Forecasting?",
+        "options": [
+          "Sao a mesma funcionalidade com nomes diferentes",
+          "Cash Positioning mostra a posicao atual de caixa em tempo real; Cash Forecasting projeta fluxos de caixa futuros com base em dados de AP, AR e outras fontes",
+          "Cash Positioning e para contas em moeda local; Cash Forecasting e para moeda estrangeira",
+          "Cash Positioning e manual; Cash Forecasting e automatico"
+        ],
+        "correctIndex": 1,
+        "explanation": "Cash Positioning fornece uma visao em tempo real dos saldos de caixa atuais de todas as contas bancarias. Cash Forecasting projeta os fluxos de caixa futuros com base em dados de diversas fontes como invoices do AP (saidas) e do AR (entradas)."
+      },
+      {
+        "question": "O que sao Payment Process Profiles (PPP) no Oracle Cloud e o que eles substituem do EBS?",
+        "options": [
+          "PPP sao perfis de usuario para acessar pagamentos",
+          "PPP consolidam formato do arquivo de pagamento, validacao, impressao e transmissao, substituindo Payment Documents e Payment Formats do EBS",
+          "PPP sao regras de aprovacao de pagamentos",
+          "PPP sao templates de email para notificacao de pagamentos"
+        ],
+        "correctIndex": 1,
+        "explanation": "Os Payment Process Profiles (PPP) consolidam toda a configuracao de pagamentos em um unico lugar: formato do arquivo, programa de impressao, regras de agrupamento e processamento eletronico. No EBS, isso era distribuido entre Payment Documents, Payment Formats e Bank Account Uses."
+      },
+      {
+        "question": "Como a integracao entre Cash Management e AP/AR funciona no Oracle Cloud comparado ao EBS?",
+        "options": [
+          "Funciona da mesma forma, com interfaces batch periodicas",
+          "No Cloud a integracao e em tempo real: transacoes ficam disponiveis para conciliacao imediatamente apos serem contabilizadas, eliminando delays de interface",
+          "No Cloud nao ha integracao direta; tudo passa pelo GL",
+          "A integracao requer middleware como SOA Suite"
+        ],
+        "correctIndex": 1,
+        "explanation": "No Cloud, a integracao e em tempo real. Assim que um pagamento e contabilizado no AP ou um receipt e criado no AR, ele fica imediatamente disponivel para conciliacao no Cash Management. No EBS, essa integracao era baseada em interfaces batch com tabelas intermediarias."
+      },
+      {
+        "question": "No Oracle Cloud, a conta bancaria e associada a qual entidade organizacional principal?",
+        "options": [
+          "Operating Unit, como no EBS",
+          "Business Unit exclusivamente",
+          "Legal Entity, podendo ser compartilhada entre multiplas Business Units",
+          "Ledger"
+        ],
+        "correctIndex": 2,
+        "explanation": "No Cloud, a conta bancaria e associada a uma Legal Entity e pode ser compartilhada entre multiplas Business Units. No EBS, a conta era associada a um Operating Unit. Essa mudanca permite maior flexibilidade e elimina a necessidade de configurar a mesma conta em multiplos OUs."
+      }
+    ]
+  },
+  "9": {
+    "id": 9,
+    "title": "Tax, Withholding e Intercompany",
+    "description": "Configuracao de impostos, regras fiscais, retencao na fonte, transacoes intercompany, consideracoes Brasil",
+    "estimatedTime": "4h",
+    "ebsEquivalent": "EBS E-Business Tax, Oracle Intercompany",
+    "lesson": {
+      "sections": [
+        {
+          "title": "Visao Geral do Tax Engine no Oracle Cloud",
+          "content": "<p>O Oracle Cloud Financials possui um <strong>Tax Engine</strong> robusto e centralizado que gerencia a determinacao, calculo e contabilizacao de impostos para todas as transacoes financeiras, incluindo invoices do AP, transacoes do AR e transacoes intercompany. Este engine e o sucessor direto do E-Business Tax (eBTax) do EBS.</p><p>No Cloud, o Tax Engine e acessado via <strong>Setup and Maintenance > Tax</strong> para configuracao e via <strong>Navigator > Tax</strong> para operacoes do dia a dia. A arquitetura de impostos segue uma hierarquia bem definida:</p><ul><li><strong>Tax Regime:</strong> O nivel mais alto, representando o sistema tributario de um pais ou jurisdicao (ex.: 'BR Federal', 'BR ICMS', 'US Sales Tax').</li><li><strong>Tax:</strong> O imposto especifico dentro do regime (ex.: PIS, COFINS, ICMS, ISS, IPI).</li><li><strong>Tax Status:</strong> O status ou classificacao do imposto (ex.: Tributado, Isento, Suspenso, Nao Tributado).</li><li><strong>Tax Jurisdiction:</strong> A area geografica onde o imposto se aplica (ex.: Estado de Sao Paulo para ICMS).</li><li><strong>Tax Rate:</strong> A aliquota efetiva do imposto (ex.: ICMS 18% para SP, PIS 1.65%).</li></ul><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, o E-Business Tax (eBTax) foi introduzido no R12 como substituto do sistema de tax codes das versoes anteriores (11i). A estrutura hierarquica (Tax Regime > Tax > Tax Status > Tax Rate) e conceitualmente similar entre EBS R12 e Cloud. Porem, no Cloud, o Tax Engine foi significativamente aprimorado: a interface de configuracao e mais intuitiva, as regras de determinacao sao mais flexiveis, e a integracao com provedores de tax content (como Vertex ou Avalara) e nativa. No EBS 11i, a configuracao de impostos era baseada em Tax Codes simples no AP e Tax Groups no AR, uma abordagem muito mais limitada.</div><p>O Tax Engine do Cloud opera de forma transparente: quando uma transacao e criada no AP ou AR, o engine automaticamente avalia as regras de determinacao e calcula os impostos aplicaveis sem intervencao manual.</p>"
+        },
+        {
+          "title": "Tax Configuration: Regime, Tax, Status e Rate",
+          "content": "<p>A configuracao de impostos no Oracle Cloud segue a hierarquia Tax Regime > Tax > Tax Status > Tax Jurisdiction > Tax Rate. Cada nivel deve ser configurado na ordem correta.</p><p><strong>1. Tax Regime (Regime Tributario):</strong> Navegue ate <strong>Setup and Maintenance > Tax > Manage Tax Regimes</strong>. Defina: nome do regime, pais, datas de vigencia, e as configuracao defaults do regime (se permite override de impostos, se permite calculo manual, se e auto-avaliado). Exemplo para Brasil: criar regimes separados para impostos federais, estaduais e municipais.</p><p><strong>2. Tax (Imposto):</strong> Dentro de cada regime, crie os impostos. Navegue ate <strong>Manage Taxes</strong>. Defina: codigo do imposto (ex.: ICMS, PIS, COFINS), tipo do imposto (compras ou vendas ou ambos), Tax Point Basis (invoice, payment, shipment), e se o imposto e recuperavel (para creditos fiscais). Exemplo: ICMS seria criado dentro do regime 'BR Estadual'.</p><p><strong>3. Tax Status:</strong> Navegue ate <strong>Manage Tax Statuses</strong>. Para cada imposto, defina os status possiveis. Os mais comuns para o Brasil sao: Tributado (Standard), Isento (Exempt), Nao Tributado (Non-Taxable), Tributado com Reducao de Base, Diferido, Suspenso.</p><p><strong>4. Tax Rate:</strong> Navegue ate <strong>Manage Tax Rates</strong>. Associe aliquotas aos impostos por jurisdicao e status. Exemplo: ICMS Tributado em SP = 18%, ICMS Tributado em MG = 18%, ICMS Isento = 0%. Voce pode definir rates por periodo (com datas de inicio e fim) para acomodar mudancas de legislacao.</p><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS R12, a configuracao seguia a mesma hierarquia, mas era feita em telas Forms com navegacao complexa (Tax Manager > Tax Regimes > Taxes > Tax Statuses > Tax Rates). No Cloud, a navegacao e simplificada e agrupada em tasks dentro do Setup and Maintenance. Uma melhoria significativa no Cloud e a capacidade de definir <strong>Tax Rate Periods</strong> diretamente, facilitando o gerenciamento de mudancas de aliquota sem criar novos registros. No EBS, mudancas de aliquota frequentemente exigiam end-dating do rate antigo e criacao de um novo, processo mais manual.</div><div class='key-point'>Ao configurar impostos para o Brasil, crie regimes separados por esfera tributaria (Federal, Estadual, Municipal) para manter a organizacao e facilitar a manutencao das regras quando a legislacao mudar.</div>"
+        },
+        {
+          "title": "Tax Rules Engine e Fatores Determinantes",
+          "content": "<p>O <strong>Tax Rules Engine</strong> e o cerebro do sistema tributario no Oracle Cloud. Ele avalia um conjunto de regras configuradas para determinar automaticamente quais impostos se aplicam a cada transacao, qual status, qual aliquota e como os impostos devem ser contabilizados.</p><p>As regras sao avaliadas com base em <strong>Determining Factors</strong> (fatores determinantes), que sao atributos da transacao usados como criterios de decisao. Os principais fatores sao:</p><ul><li><strong>Tax Regime Determination:</strong> Determina qual regime tributario se aplica. Fatores: pais da transacao, Legal Entity, Business Unit.</li><li><strong>Tax Applicability:</strong> Determina se um imposto especifico se aplica a transacao. Fatores: classificacao fiscal do produto, classificacao fiscal do fornecedor/cliente, tipo de transacao, localizacao de origem e destino.</li><li><strong>Tax Status Determination:</strong> Determina o status do imposto (tributado, isento). Fatores: classificacao fiscal, excecoes por produto ou parceiro comercial.</li><li><strong>Tax Rate Determination:</strong> Determina a aliquota aplicavel. Fatores: jurisdicao, status, periodo.</li><li><strong>Place of Supply:</strong> Determina a jurisdicao onde o imposto e devido. Fatores: Ship-from, Ship-to, Bill-from, Bill-to.</li><li><strong>Tax Recovery:</strong> Determina se o imposto e recuperavel (gerando credito fiscal). Fatores: tipo de uso do produto, status do contribuinte.</li></ul><p>As regras sao configuradas em <strong>Setup and Maintenance > Tax > Manage Tax Rules</strong>. Cada regra tem uma prioridade (order), condicoes (based on determining factors) e um resultado (o valor a ser aplicado).</p><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, o Tax Rules Engine existia mas era menos visual e mais dificil de depurar. As regras eram configuradas em telas Forms com pouca visibilidade da cadeia de avaliacao. No Cloud, a interface de regras e significativamente melhor: voce pode visualizar a hierarquia de regras, testar a determinacao com transacoes de exemplo usando a funcao 'Simulate Tax', e ver logs detalhados de por que uma regra foi ou nao aplicada. Essa capacidade de simulacao e depuracao e uma das maiores melhorias do Cloud sobre o EBS para consultores de tax.</div><div class='warning-box'>Atencao: A ordem de prioridade das regras e critica. Regras mais especificas devem ter prioridade maior (numero menor). Se a ordem estiver incorreta, uma regra generica pode ser avaliada antes de uma especifica, gerando calculo de imposto errado.</div>"
+        },
+        {
+          "title": "Tax em Invoices AP e Transacoes AR",
+          "content": "<p>O Tax Engine atua automaticamente quando transacoes sao criadas nos modulos de Accounts Payable e Accounts Receivable, calculando os impostos aplicaveis com base nas regras configuradas.</p><p><strong>Tax em Invoices do AP:</strong> Quando uma invoice e criada no AP, o Tax Engine avalia: o fornecedor (supplier tax profile e fiscal classification), os itens/categorias da invoice, a Legal Entity compradora, e as regras de determinacao. Os impostos calculados aparecem como linhas de tax na invoice. Navegacao: <strong>Payables > Create Invoice</strong>, aba Tax.</p><p>O usuario pode: visualizar os impostos calculados, fazer override de aliquota ou status (se permitido pelo regime), adicionar impostos manualmente (se o regime permitir), e verificar a contabilizacao dos impostos na aba Accounting.</p><p><strong>Tax em Transacoes do AR:</strong> Similar ao AP, quando uma transacao de AR (invoice de venda, debit memo, credit memo) e criada, o Tax Engine calcula os impostos com base no cliente (customer tax profile e fiscal classification), nos itens vendidos e nas regras de Place of Supply. Navegacao: <strong>Receivables > Create Transaction</strong>, aba Tax Lines.</p><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, o calculo de tax nas invoices do AP era feito ao 'Validate' a invoice, e no AR ao completar a transacao. No Cloud, o calculo e feito em tempo real conforme as linhas sao adicionadas, permitindo visibilidade imediata dos impostos antes de completar a transacao. Outra diferenca: no EBS, a classificacao fiscal era configurada via Tax Classification Codes que eram atribuidos a itens e parceiros; no Cloud, o conceito evoluiu para Fiscal Classifications com Intended Use e Product Fiscal Classification, oferecendo mais granularidade.</div><p><strong>Perfis Fiscais (Tax Profiles):</strong> Tanto fornecedores quanto clientes possuem perfis fiscais que influenciam a determinacao de impostos. Para fornecedores, configure em <strong>Manage Suppliers > Tax Profile</strong>. Para clientes, em <strong>Manage Customers > Tax Profile</strong>. Estes perfis incluem: o tax registration number (CNPJ no Brasil), a classificacao fiscal (contribuinte, isento, MEI), e excecoes de impostos.</p><p><strong>Recuperacao de Impostos (Tax Recovery):</strong> Para impostos recuperaveis (como ICMS e PIS/COFINS na compra), o sistema separa automaticamente a parcela recuperavel e a nao recuperavel, gerando contabilizacao diferenciada: a parcela recuperavel vai para uma conta de credito fiscal, e a nao recuperavel e incorporada ao custo.</p>"
+        },
+        {
+          "title": "Withholding Tax: Setup e Processamento",
+          "content": "<p>O <strong>Withholding Tax</strong> (Imposto Retido na Fonte) e o mecanismo pelo qual o comprador retém uma parcela do pagamento ao fornecedor e recolhe diretamente ao fisco. No Brasil, os principais impostos retidos sao: IRRF (Imposto de Renda Retido na Fonte), PIS/COFINS/CSLL retidos (Lei 10.833), ISS retido e INSS retido.</p><p>No Oracle Cloud, o Withholding Tax e configurado como parte do Tax Engine, mas com setups especificos. Navegue ate <strong>Setup and Maintenance > Tax</strong> e configure:</p><p><strong>1. Tax Regime para Withholding:</strong> Crie um regime especifico para retencao (ex.: 'BR Retencao Federal'). Marque o regime como 'Withholding Tax Regime'.</p><p><strong>2. Withholding Tax:</strong> Dentro do regime, crie os impostos de retencao (ex.: IRRF, PIS Retido, COFINS Retido, CSLL Retido). Configure o tipo como 'Withholding'.</p><p><strong>3. Withholding Tax Rates:</strong> Defina as aliquotas de retencao para cada imposto. Exemplo: IRRF 1.5%, PIS Retido 0.65%, COFINS Retido 3%, CSLL Retido 1%.</p><p><strong>4. Regras de Aplicabilidade:</strong> Configure quando o withholding se aplica. Fatores incluem: classificacao do servico (CSRF se aplica a servicos profissionais, IRRF a servicos especificos), valor minimo para retencao (ex.: CSRF so retém se o valor for superior a R$ 215), e regime tributario do fornecedor (Simples Nacional, Lucro Real, Lucro Presumido).</p><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, o Withholding Tax era configurado separadamente do eBTax, em setup especifico do AP (Payables > Setup > Tax > Withholding Tax). Os withholding tax groups e withholding tax codes eram conceitos distintos do tax regime/tax do eBTax. No Cloud, tudo foi unificado sob o mesmo Tax Engine: tanto impostos 'normais' quanto retencoes usam a mesma hierarquia de Tax Regime > Tax > Tax Rate. Essa unificacao simplifica a manutencao e permite que regras de determinacao consistentes sejam aplicadas. Porem, a configuracao de withholding no Cloud exige atencao aos detalhes de 'Withholding Tax Type' e 'Offset Tax' para garantir a contabilizacao correta.</div><p><strong>Processamento:</strong> O withholding pode ser calculado no momento da validacao da invoice ('Invoice') ou no momento do pagamento ('Payment'). No Brasil, a pratica mais comum e calcular na invoice. O calculo gera linhas de withholding na invoice, reduzindo o valor liquido a pagar ao fornecedor.</p><div class='key-point'>No Brasil, atencao ao valor minimo de retencao da CSRF (PIS/COFINS/CSLL): a retencao so ocorre quando o valor dos servicos excede R$ 215,00 em uma unica invoice. Configure esse threshold no Tax Rule de aplicabilidade.</div>"
+        },
+        {
+          "title": "Transacoes Intercompany: Setup e Regras",
+          "content": "<p>As <strong>transacoes intercompany</strong> ocorrem quando duas entidades juridicas (Legal Entities) dentro do mesmo grupo empresarial realizam operacoes entre si. O Oracle Cloud oferece o modulo <strong>Intercompany</strong> para automatizar a criacao, contabilizacao e eliminacao dessas transacoes.</p><p>No Cloud, o Intercompany e acessado via <strong>Navigator > Intercompany</strong> e configurado em <strong>Setup and Maintenance > Financial Reporting > Manage Intercompany</strong>.</p><p><strong>Configuracao Basica:</strong></p><ul><li><strong>Intercompany Organizations:</strong> Defina quais Legal Entities participam de transacoes intercompany. Navegue ate <strong>Manage Intercompany Organizations</strong>.</li><li><strong>Intercompany Balancing Rules:</strong> Configure regras de balanceamento automatico. Quando um journal entry no GL tem debitos e creditos em diferentes Legal Entities/Balancing Segments, o Cloud pode criar automaticamente as linhas de balanceamento intercompany. Navegue ate <strong>Manage Intercompany Balancing Rules</strong>.</li><li><strong>Intercompany Accounts:</strong> Defina as contas contabeis de receivable e payable intercompany. Cada par de Legal Entities pode ter contas especificas.</li></ul><p><strong>Tipos de Transacoes Intercompany:</strong></p><ul><li><strong>Intercompany Transactions (diretas):</strong> Criadas manualmente ou via integracao. Uma Legal Entity inicia a transacao (provider) e a outra recebe (receiver). O sistema cria lancamentos em ambas as entidades.</li><li><strong>Intercompany Balancing (automatico):</strong> Quando journals no GL cruzam balancing segments, o sistema automaticamente cria as linhas de balanceamento.</li></ul><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, o Oracle Intercompany (Global Intercompany System - GIS) foi introduzido no R12 mas era pouco utilizado; muitas empresas preferiam processos manuais ou customizados. No Cloud, o Intercompany foi completamente redesenhado e e muito mais robusto. Principais melhorias: (1) workflow de aprovacao nativo para transacoes intercompany, (2) matching automatico entre provider e receiver com resolucao de discrepancias, (3) integracao com Subledger Accounting para contabilizacao automatica, (4) suporte a impostos em transacoes intercompany via Tax Engine, (5) processo de eliminacao intercompany para consolidacao.</div><p><strong>Workflow de Aprovacao:</strong> Transacoes intercompany no Cloud passam por um workflow configuravel. O provider cria a transacao, o receiver pode aceitar, rejeitar ou solicitar ajustes. So apos ambas as partes aprovarem, a transacao e contabilizada.</p><div class='key-point'>As Intercompany Balancing Rules do Cloud eliminam a necessidade de journals manuais de balanceamento. Configure as regras uma vez e o sistema automaticamente cria as linhas de intercompany receivable e payable quando necessario.</div>"
+        },
+        {
+          "title": "Nota Fiscal, Self-Assessed Tax e Cenarios Brasileiros",
+          "content": "<p>O mercado brasileiro possui particularidades fiscais que exigem configuracoes especificas no Oracle Cloud. Esta secao aborda os principais cenarios que um arquiteto funcional deve conhecer ao implementar o Cloud no Brasil.</p><p><strong>Nota Fiscal:</strong> O Oracle Cloud Financials nao emite Nota Fiscal Eletronica (NF-e) nativamente. Para o Brasil, a emissao de NF-e requer integracao com solucoes especializadas como o <strong>Oracle Localization for Brazil</strong> (parte do Oracle Cloud) ou solucoes de terceiros como Mastersaf, Synchro ou Thomson Reuters. O Cloud fornece os dados tributarios (impostos calculados, classificacoes fiscais) que alimentam o sistema de emissao de NF-e.</p><p>Configuracoes essenciais para NF-e no Cloud incluem: CFOP (Codigo Fiscal de Operacoes) como classificacao fiscal de transacao, NCM (Nomenclatura Comum do Mercosul) como classificacao fiscal de produto, e CST (Codigo de Situacao Tributaria) mapeado via Tax Status.</p><p><strong>Self-Assessed Tax vs Third-Party Tax:</strong> No Oracle Cloud, existem dois modos de calculo de impostos:</p><ul><li><strong>Self-Assessed Tax:</strong> O imposto e calculado pelo proprio sistema, sem depender do valor informado pelo fornecedor. E usado quando o comprador deve auto-avaliar o imposto (ex.: ICMS ST - Substituicao Tributaria, impostos de importacao, reverse charge em cenarios internacionais). O comprador registra tanto o debito quanto o credito fiscal.</li><li><strong>Third-Party Tax:</strong> O imposto e informado pelo fornecedor na invoice e apenas registrado pelo comprador. E o cenario mais comum em operacoes domesticas.</li></ul><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, o tratamento de Self-Assessed Tax era configurado via tax rules especificas e frequentemente exigia customizacoes para o cenario brasileiro de ICMS-ST. No Cloud, o Self-Assessed Tax e uma funcionalidade nativa e mais intuitiva: basta configurar o imposto com o flag 'Self-Assessed' e definir as regras de aplicabilidade. Para ICMS-ST, o Cloud permite calcular o imposto com base de calculo diferenciada (MVA - Margem de Valor Agregado) usando regras de tax. A localizacao brasileira do Cloud (Brazilian Localization) tambem oferece funcionalidades pre-configuradas para SPED Fiscal, SPED Contribuicoes e obrigacoes acessorias.</div><div class='warning-box'>Atencao: A implementacao de impostos brasileiros no Oracle Cloud requer expertise especifica em legislacao fiscal brasileira. E altamente recomendavel envolver um consultor fiscal e utilizar a Brazilian Localization do Oracle Cloud, que inclui setups pre-configurados para PIS, COFINS, ICMS, IPI, ISS, IRRF e CSRF, alem de relatorios de obrigacoes acessorias (SPED).</div><p><strong>Cenarios Especiais Brasileiros:</strong></p><ul><li><strong>ICMS Substituicao Tributaria (ICMS-ST):</strong> Configure como Self-Assessed Tax com MVA aplicavel por produto e estado.</li><li><strong>DIFAL (Diferencial de Aliquota):</strong> Para operacoes interestaduais com consumidor final. Configure regras baseadas em UF origem e destino.</li><li><strong>Retencao na Fonte (CSRF, IRRF, ISS, INSS):</strong> Configure withholding taxes com thresholds e regras por tipo de servico.</li><li><strong>Simples Nacional:</strong> Fornecedores do Simples possuem tratamento fiscal diferenciado. Use a classificacao fiscal do fornecedor para ajustar as regras.</li></ul>"
+        }
+      ],
+      "keyPoints": [
+        "O Tax Engine do Oracle Cloud utiliza a hierarquia Tax Regime > Tax > Tax Status > Tax Rate, unificando impostos normais e withholding sob o mesmo framework, diferente do EBS onde eram configurados separadamente.",
+        "O Tax Rules Engine avalia fatores determinantes (classificacao fiscal, localizacao, tipo de transacao) para determinar automaticamente impostos, e no Cloud oferece a funcao 'Simulate Tax' para depuracao de regras.",
+        "Withholding Tax no Cloud e configurado dentro do mesmo Tax Engine, e para o Brasil deve-se atentar aos thresholds de retencao (ex.: R$ 215 para CSRF) e ao momento do calculo (invoice vs payment).",
+        "O Intercompany no Cloud foi redesenhado com workflow de aprovacao, matching automatico e balancing rules que eliminam journals manuais de balanceamento entre Legal Entities.",
+        "Para operacoes no Brasil, o Cloud requer integracao com solucoes de NF-e e configuracao especifica de ICMS-ST, DIFAL, retencoes e obrigacoes acessorias via Brazilian Localization."
+      ],
+      "practicalExercises": [
+        "Exercicio 1: Configure a estrutura tributaria completa para ICMS: crie o Tax Regime 'BR Estadual', o Tax 'ICMS', os Tax Statuses (Tributado, Isento, Reduzido), Tax Jurisdictions para SP, RJ e MG, e Tax Rates diferenciados por estado. Crie uma regra de determinacao de aliquota baseada na UF de destino.",
+        "Exercicio 2: Configure Withholding Tax para IRRF e CSRF (PIS/COFINS/CSLL retidos). Defina as aliquotas, configure o threshold de R$ 215 para CSRF, e associe a classificacao fiscal de servicos profissionais. Crie uma invoice de servico no AP e valide que a retencao foi calculada corretamente.",
+        "Exercicio 3: Configure duas Legal Entities para transacoes intercompany. Defina as contas de intercompany receivable e payable. Crie uma transacao intercompany do provider para o receiver, aprove em ambos os lados e verifique os journals gerados em ambas as entidades. Configure uma Intercompany Balancing Rule e teste com um journal cross-entity.",
+        "Exercicio 4: Use a funcao 'Simulate Tax' para testar a determinacao de impostos em um cenario de compra interestadual (SP para MG) com ICMS, PIS e COFINS. Verifique se as aliquotas e o tratamento de recuperacao de credito estao corretos. Ajuste as regras conforme necessario."
+      ]
+    },
+    "quiz": [
+      {
+        "question": "Qual e a hierarquia correta de configuracao de impostos no Oracle Cloud?",
+        "options": [
+          "Tax Code > Tax Group > Tax Rate",
+          "Tax Regime > Tax > Tax Status > Tax Jurisdiction > Tax Rate",
+          "Tax Rate > Tax Status > Tax > Tax Regime",
+          "Tax Category > Tax Type > Tax Percentage"
+        ],
+        "correctIndex": 1,
+        "explanation": "A hierarquia correta no Oracle Cloud e Tax Regime > Tax > Tax Status > Tax Jurisdiction > Tax Rate. Esta estrutura permite configurar impostos de forma organizada, do nivel mais amplo (regime tributario de um pais) ate o mais especifico (aliquota por jurisdicao e status)."
+      },
+      {
+        "question": "No EBS 11i, como eram configurados os impostos nas transacoes? E como isso evoluiu?",
+        "options": [
+          "Sempre usou a mesma estrutura de Tax Regime que o Cloud",
+          "No 11i usavam-se Tax Codes simples no AP e Tax Groups no AR; no R12, foi introduzido o E-Business Tax (eBTax) com a hierarquia de Tax Regime; no Cloud, essa estrutura foi mantida e aprimorada",
+          "No 11i ja existia o Tax Engine identico ao Cloud",
+          "A configuracao de impostos nunca mudou entre versoes"
+        ],
+        "correctIndex": 1,
+        "explanation": "No EBS 11i, a configuracao usava Tax Codes simples no AP e Tax Groups no AR. No R12, o E-Business Tax (eBTax) introduziu a hierarquia Tax Regime > Tax > Tax Status > Tax Rate. No Cloud, essa estrutura foi mantida e aprimorada com melhor interface, simulacao e integracao com provedores de tax content."
+      },
+      {
+        "question": "O que sao Determining Factors no Tax Rules Engine do Oracle Cloud?",
+        "options": [
+          "Sao os valores de imposto calculados pelo sistema",
+          "Sao atributos da transacao (classificacao fiscal, localizacao, tipo de transacao) usados como criterios de decisao para determinar impostos aplicaveis",
+          "Sao os usuarios que aprovam as transacoes fiscais",
+          "Sao os relatorios de auditoria fiscal"
+        ],
+        "correctIndex": 1,
+        "explanation": "Determining Factors sao atributos da transacao utilizados como criterios de decisao nas regras de determinacao de impostos. Incluem classificacao fiscal do produto, classificacao fiscal do fornecedor/cliente, localizacao de origem e destino, tipo de transacao, entre outros."
+      },
+      {
+        "question": "No Oracle Cloud, qual funcionalidade permite testar regras de determinacao de impostos antes de aplica-las em transacoes reais?",
+        "options": [
+          "Tax Audit Report",
+          "Tax Reconciliation",
+          "Simulate Tax",
+          "Tax Preview"
+        ],
+        "correctIndex": 2,
+        "explanation": "A funcao 'Simulate Tax' permite testar a determinacao de impostos com transacoes de exemplo, mostrando quais regras foram avaliadas e por que uma regra foi ou nao aplicada. Esta funcionalidade nao existia nativamente no EBS."
+      },
+      {
+        "question": "Como o Withholding Tax e configurado no Oracle Cloud comparado ao EBS?",
+        "options": [
+          "No Cloud, o withholding continua sendo configurado separadamente do Tax Engine, como no EBS",
+          "No Cloud, o withholding e configurado dentro do mesmo Tax Engine, usando a mesma hierarquia de Tax Regime > Tax > Tax Rate, unificando impostos normais e retencoes",
+          "No Cloud, o withholding foi eliminado e nao e mais suportado",
+          "No Cloud, o withholding e calculado apenas por solucoes de terceiros"
+        ],
+        "correctIndex": 1,
+        "explanation": "No Cloud, o Withholding Tax foi unificado sob o mesmo Tax Engine. Tanto impostos 'normais' quanto retencoes usam a mesma hierarquia de Tax Regime > Tax > Tax Rate. No EBS, o withholding era configurado separadamente em setup especifico do AP."
+      },
+      {
+        "question": "No contexto brasileiro, qual e o threshold de valor minimo para retencao de CSRF (PIS/COFINS/CSLL retidos)?",
+        "options": [
+          "Nao existe valor minimo; sempre retém",
+          "R$ 100,00",
+          "R$ 215,00",
+          "R$ 500,00"
+        ],
+        "correctIndex": 2,
+        "explanation": "A retencao de CSRF (PIS/COFINS/CSLL) so ocorre quando o valor dos servicos excede R$ 215,00 em uma unica invoice. Esse threshold deve ser configurado no Tax Rule de aplicabilidade do withholding no Oracle Cloud."
+      },
+      {
+        "question": "O que e Self-Assessed Tax no Oracle Cloud e quando e utilizado?",
+        "options": [
+          "E o imposto calculado automaticamente pelo fornecedor",
+          "E quando o comprador calcula e registra o imposto por conta propria, sem depender do valor informado pelo fornecedor, usado em cenarios como ICMS-ST, impostos de importacao e reverse charge",
+          "E um tipo de withholding tax",
+          "E o imposto calculado por solucoes de terceiros como Vertex"
+        ],
+        "correctIndex": 1,
+        "explanation": "Self-Assessed Tax e quando o comprador auto-avalia e registra o imposto, gerando tanto o debito quanto o credito fiscal. E usado em cenarios como ICMS Substituicao Tributaria, impostos de importacao e reverse charge em operacoes internacionais."
+      },
+      {
+        "question": "No Oracle Cloud Intercompany, o que sao Intercompany Balancing Rules?",
+        "options": [
+          "Regras que determinam quais Legal Entities podem fazer transacoes entre si",
+          "Regras que automaticamente criam linhas de balanceamento intercompany (receivable e payable) quando journals no GL cruzam diferentes balancing segments",
+          "Regras de aprovacao de workflow",
+          "Regras de eliminacao para consolidacao"
+        ],
+        "correctIndex": 1,
+        "explanation": "Intercompany Balancing Rules configuram o balanceamento automatico: quando um journal entry no GL tem debitos e creditos em diferentes Legal Entities/Balancing Segments, o sistema automaticamente cria as linhas de intercompany receivable e payable, eliminando a necessidade de journals manuais."
+      },
+      {
+        "question": "O Oracle Cloud Financials emite Nota Fiscal Eletronica (NF-e) nativamente?",
+        "options": [
+          "Sim, o Cloud emite NF-e diretamente sem necessidade de integracao",
+          "Nao, a emissao de NF-e requer integracao com a Brazilian Localization do Oracle Cloud ou solucoes de terceiros, mas o Cloud fornece os dados tributarios necessarios",
+          "A NF-e e emitida pelo modulo de Accounts Receivable",
+          "A NF-e e emitida pelo modulo de Purchasing"
+        ],
+        "correctIndex": 1,
+        "explanation": "O Oracle Cloud Financials nao emite NF-e nativamente. E necessario integrar com o Oracle Localization for Brazil ou solucoes de terceiros. O Cloud fornece os dados tributarios calculados (impostos, classificacoes fiscais como CFOP, NCM, CST) que alimentam o sistema de emissao de NF-e."
+      },
+      {
+        "question": "No Oracle Cloud Intercompany, como funciona o workflow de aprovacao de transacoes?",
+        "options": [
+          "Nao existe workflow; as transacoes sao contabilizadas automaticamente",
+          "Apenas o provider precisa aprovar",
+          "O provider cria a transacao e o receiver pode aceitar, rejeitar ou solicitar ajustes; so apos ambas as partes aprovarem, a transacao e contabilizada",
+          "A aprovacao e feita apenas pelo departamento financeiro corporativo"
+        ],
+        "correctIndex": 2,
+        "explanation": "No Cloud, transacoes intercompany passam por um workflow configuravel onde o provider cria a transacao e o receiver pode aceitar, rejeitar ou solicitar ajustes. A contabilizacao so ocorre apos aprovacao de ambas as partes, garantindo controle e rastreabilidade."
+      }
+    ]
+  }
+}

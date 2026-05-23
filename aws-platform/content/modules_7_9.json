@@ -1,0 +1,490 @@
+{
+  "7": {
+    "id": 7,
+    "title": "Storage & Databases",
+    "description": "S3, EBS, EFS, RDS, Aurora, DynamoDB, ElastiCache, estrategias de backup",
+    "estimatedTime": "5h",
+    "azureEquivalent": "Azure Blob, Managed Disks, Azure SQL, Cosmos DB",
+    "lesson": {
+      "sections": [
+        {
+          "title": "Amazon S3 - Object Storage Fundamental",
+          "content": "<p>O Amazon S3 (Simple Storage Service) e o servico de armazenamento de objetos mais utilizado na AWS. Se voce vem do Azure, pense no S3 como o equivalente ao <strong>Azure Blob Storage</strong>, porem com algumas diferencas importantes na forma como organiza e gerencia dados.</p><h4>Conceitos Fundamentais</h4><p>No S3, tudo gira em torno de <strong>buckets</strong> e <strong>objetos</strong>. Um bucket e um container de nivel superior com nome globalmente unico (em toda a AWS, nao apenas na sua conta). Objetos sao os arquivos armazenados, identificados por uma <strong>key</strong> (caminho completo do objeto).</p><div class='key-point'>Diferente do Azure Blob que tem Storage Account > Container > Blob, no S3 a hierarquia e mais simples: Bucket > Object. O nome do bucket deve ser globalmente unico em toda a AWS.</div><p>Vamos criar um bucket e fazer upload de objetos:</p><div class='code-block'><div class='code-header'><span>bash</span></div># Criar um bucket S3\naws s3 mb s3://minha-empresa-dados-2024 --region sa-east-1\n\n# Upload de um arquivo\naws s3 cp arquivo.txt s3://minha-empresa-dados-2024/pasta/arquivo.txt\n\n# Upload recursivo de um diretorio\naws s3 sync ./meu-diretorio s3://minha-empresa-dados-2024/backup/\n\n# Listar objetos do bucket\naws s3 ls s3://minha-empresa-dados-2024/ --recursive\n\n# Copiar entre buckets\naws s3 cp s3://bucket-origem/dados/ s3://bucket-destino/dados/ --recursive</div><h4>Classes de Armazenamento</h4><p>O S3 oferece diversas <strong>storage classes</strong> para otimizar custos com base no padrao de acesso:</p><ul><li><strong>S3 Standard</strong>: Acesso frequente, baixa latencia. Ideal para sites, aplicacoes ativas. Disponibilidade de 99.99%.</li><li><strong>S3 Intelligent-Tiering</strong>: Move automaticamente objetos entre camadas com base no padrao de acesso. Pequena taxa de monitoramento por objeto.</li><li><strong>S3 Standard-IA (Infrequent Access)</strong>: Dados acessados com menos frequencia, mas que precisam de acesso rapido quando necessario. Custo menor de armazenamento, porem cobra por retrieval.</li><li><strong>S3 One Zone-IA</strong>: Semelhante ao IA, mas armazenado em apenas uma AZ. Bom para dados recriveis.</li><li><strong>S3 Glacier Instant Retrieval</strong>: Arquivamento com acesso em milissegundos. Ideal para dados acessados uma vez por trimestre.</li><li><strong>S3 Glacier Flexible Retrieval</strong>: Retrieval em minutos a horas. Custo muito baixo.</li><li><strong>S3 Glacier Deep Archive</strong>: O mais barato. Retrieval em 12-48 horas. Ideal para compliance e retencao de longo prazo.</li></ul><div class='info-box'><strong>Comparacao Azure:</strong> No Azure, voce tem Hot, Cool e Archive tiers no Blob Storage. O S3 Standard equivale ao Hot, S3 Standard-IA ao Cool, e S3 Glacier ao Archive. A diferenca e que a AWS oferece mais granularidade com 7 classes distintas, enquanto o Azure tem 3 tiers principais.</div>"
+        },
+        {
+          "title": "S3 Avancado - Lifecycle, Versionamento e Replicacao",
+          "content": "<p>Apos entender os fundamentos do S3, precisamos dominar os recursos avancados que sao essenciais para ambientes de producao e questoes de compliance.</p><h4>Lifecycle Policies</h4><p>As politicas de lifecycle permitem automatizar a transicao de objetos entre classes de armazenamento e a expiracao automatica. Isso e fundamental para controle de custos.</p><div class='code-block'><div class='code-header'><span>bash</span></div># Configurar lifecycle policy via CLI\naws s3api put-bucket-lifecycle-configuration \\\n  --bucket minha-empresa-dados-2024 \\\n  --lifecycle-configuration '{\n    \"Rules\": [\n      {\n        \"ID\": \"MoverParaGlacier\",\n        \"Status\": \"Enabled\",\n        \"Filter\": { \"Prefix\": \"logs/\" },\n        \"Transitions\": [\n          {\n            \"Days\": 30,\n            \"StorageClass\": \"STANDARD_IA\"\n          },\n          {\n            \"Days\": 90,\n            \"StorageClass\": \"GLACIER\"\n          }\n        ],\n        \"Expiration\": { \"Days\": 365 }\n      }\n    ]\n  }'</div><h4>Versionamento (Versioning)</h4><p>O versionamento permite manter multiplas versoes de um objeto no mesmo bucket. Uma vez ativado, cada operacao de PUT cria uma nova versao. Objetos deletados recebem um <strong>delete marker</strong> em vez de serem removidos permanentemente.</p><div class='code-block'><div class='code-header'><span>bash</span></div># Ativar versionamento\naws s3api put-bucket-versioning \\\n  --bucket minha-empresa-dados-2024 \\\n  --versioning-configuration Status=Enabled\n\n# Listar versoes de um objeto\naws s3api list-object-versions \\\n  --bucket minha-empresa-dados-2024 \\\n  --prefix config.json</div><div class='warning-box'>Atencao: Uma vez ativado, o versionamento nao pode ser desativado, apenas suspenso. Versoes anteriores continuam consumindo espaco e gerando custos. Use lifecycle policies para expirar versoes antigas automaticamente.</div><h4>Replicacao (Cross-Region e Same-Region)</h4><p>O S3 suporta dois tipos de replicacao:</p><ul><li><strong>CRR (Cross-Region Replication)</strong>: Replica objetos entre buckets em regioes diferentes. Essencial para DR e compliance com requisitos de localidade de dados.</li><li><strong>SRR (Same-Region Replication)</strong>: Replica entre buckets na mesma regiao. Util para agregacao de logs ou replicacao entre contas.</li></ul><p>Pre-requisitos para replicacao: versionamento ativado em ambos os buckets e IAM role com permissoes adequadas.</p><div class='info-box'><strong>Comparacao Azure:</strong> O Azure Blob Storage oferece GRS (Geo-Redundant Storage) e RA-GRS para replicacao entre regioes, mas e automatico no nivel da conta de storage. No S3, a replicacao e configurada por bucket e oferece mais controle granular sobre o que e replicado.</div>"
+        },
+        {
+          "title": "S3 Security e EBS Volumes",
+          "content": "<p>A seguranca do S3 e um dos topicos mais cobrados em certificacoes e mais criticos em producao. Vazamento de dados via buckets S3 mal configurados e uma das causas mais comuns de incidentes de seguranca na nuvem.</p><h4>Bucket Policies</h4><p>Bucket policies sao politicas baseadas em JSON que definem quem pode acessar o bucket e seus objetos. Sao aplicadas no nivel do bucket.</p><div class='code-block'><div class='code-header'><span>bash</span></div># Exemplo de bucket policy - bloquear acesso publico exceto para CloudFront\naws s3api put-bucket-policy --bucket meu-site \\\n  --policy '{\n    \"Version\": \"2012-10-17\",\n    \"Statement\": [\n      {\n        \"Sid\": \"AllowCloudFrontOAC\",\n        \"Effect\": \"Allow\",\n        \"Principal\": {\n          \"Service\": \"cloudfront.amazonaws.com\"\n        },\n        \"Action\": \"s3:GetObject\",\n        \"Resource\": \"arn:aws:s3:::meu-site/*\"\n      }\n    ]\n  }'\n\n# Bloquear todo acesso publico (recomendado)\naws s3api put-public-access-block \\\n  --bucket minha-empresa-dados-2024 \\\n  --public-access-block-configuration \\\n  BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true</div><h4>Criptografia</h4><p>O S3 oferece criptografia server-side com tres opcoes: <strong>SSE-S3</strong> (chave gerenciada pela AWS), <strong>SSE-KMS</strong> (chave gerenciada pelo KMS, com auditoria) e <strong>SSE-C</strong> (chave fornecida pelo cliente). Desde janeiro de 2023, todos os novos objetos sao criptografados por padrao com SSE-S3.</p><h4>Amazon EBS - Elastic Block Store</h4><p>O EBS fornece volumes de bloco persistentes para instancias EC2. Diferente do S3 (object storage), o EBS e <strong>block storage</strong>, equivalente ao <strong>Azure Managed Disks</strong>.</p><p>Tipos de volumes EBS:</p><ul><li><strong>gp3 (General Purpose SSD)</strong>: O padrao para a maioria das cargas. Ate 16.000 IOPS e 1.000 MB/s. Voce configura IOPS e throughput independentemente do tamanho.</li><li><strong>io2 Block Express</strong>: Para cargas criticas como bancos de dados. Ate 256.000 IOPS. Suporte a Multi-Attach.</li><li><strong>st1 (Throughput Optimized HDD)</strong>: Para Big Data e data warehouses. Alto throughput sequencial, sem IOPS alto.</li><li><strong>sc1 (Cold HDD)</strong>: O mais barato. Para dados acessados raramente.</li></ul><div class='code-block'><div class='code-header'><span>bash</span></div># Criar volume EBS gp3\naws ec2 create-volume \\\n  --volume-type gp3 \\\n  --size 100 \\\n  --iops 5000 \\\n  --throughput 250 \\\n  --availability-zone sa-east-1a\n\n# Criar snapshot para backup\naws ec2 create-snapshot \\\n  --volume-id vol-0123456789abcdef0 \\\n  --description \"Backup diario - producao\"</div><div class='info-box'><strong>Comparacao Azure:</strong> O gp3 equivale ao Premium SSD v2 do Azure (ambos permitem configurar IOPS independente do tamanho). O io2 equivale ao Ultra Disk. O st1/sc1 equivale ao Standard HDD do Azure.</div>"
+        },
+        {
+          "title": "EFS, FSx e Bancos de Dados Relacionais (RDS e Aurora)",
+          "content": "<p>Alem do EBS (block storage para uma instancia), a AWS oferece sistemas de arquivos compartilhados e servicos gerenciados de banco de dados relacional.</p><h4>Amazon EFS - Elastic File System</h4><p>O EFS e um sistema de arquivos NFS gerenciado que pode ser montado simultaneamente em multiplas instancias EC2. E o equivalente ao <strong>Azure Files</strong>.</p><div class='code-block'><div class='code-header'><span>bash</span></div># Criar EFS\naws efs create-file-system \\\n  --performance-mode generalPurpose \\\n  --throughput-mode bursting \\\n  --encrypted \\\n  --tags Key=Name,Value=efs-compartilhado\n\n# Criar mount target em cada subnet\naws efs create-mount-target \\\n  --file-system-id fs-0123456789abcdef0 \\\n  --subnet-id subnet-abc123 \\\n  --security-groups sg-xyz789\n\n# Montar na instancia EC2\nsudo mount -t nfs4 fs-0123456789abcdef0.efs.sa-east-1.amazonaws.com:/ /mnt/efs</div><h4>Amazon FSx</h4><p>O FSx oferece sistemas de arquivos gerenciados de terceiros: <strong>FSx for Lustre</strong> (HPC, machine learning), <strong>FSx for Windows File Server</strong> (SMB, Active Directory), <strong>FSx for NetApp ONTAP</strong> e <strong>FSx for OpenZFS</strong>.</p><h4>Amazon RDS</h4><p>O RDS (Relational Database Service) gerencia bancos de dados relacionais. Suporta: MySQL, PostgreSQL, MariaDB, Oracle, SQL Server e o proprio Aurora.</p><p>Recursos principais:</p><ul><li><strong>Multi-AZ</strong>: Replica sincrona em outra AZ para alta disponibilidade. Failover automatico em caso de falha. A replica standby NAO recebe trafego de leitura.</li><li><strong>Read Replicas</strong>: Replicas assincronas para escalar leituras. Ate 15 replicas. Podem estar em outra regiao (Cross-Region). Podem ser promovidas a instancia principal.</li><li><strong>Automated Backups</strong>: Snapshots automaticos com retencao de 1 a 35 dias. Restauracao point-in-time.</li></ul><div class='code-block'><div class='code-header'><span>bash</span></div># Criar instancia RDS PostgreSQL Multi-AZ\naws rds create-db-instance \\\n  --db-instance-identifier producao-db \\\n  --db-instance-class db.r6g.xlarge \\\n  --engine postgres \\\n  --engine-version 15.4 \\\n  --master-username admin \\\n  --master-user-password SenhaSegura123! \\\n  --allocated-storage 100 \\\n  --storage-type gp3 \\\n  --multi-az \\\n  --vpc-security-group-ids sg-db123\n\n# Criar Read Replica\naws rds create-db-instance-read-replica \\\n  --db-instance-identifier producao-db-replica \\\n  --source-db-instance-identifier producao-db</div><h4>Amazon Aurora</h4><p>O Aurora e o banco relacional cloud-native da AWS, compativel com MySQL e PostgreSQL. Oferece ate 5x o throughput do MySQL e 3x do PostgreSQL padrao.</p><p>A arquitetura do Aurora separa compute e storage. O storage e distribuido em 6 copias em 3 AZs. Com <strong>Aurora Serverless v2</strong>, a capacidade escala automaticamente de 0.5 a 128 ACUs (Aurora Capacity Units).</p><div class='info-box'><strong>Comparacao Azure:</strong> O RDS equivale ao Azure SQL Database ou Azure Database for PostgreSQL/MySQL. O Aurora nao tem equivalente direto - o mais proximo seria o Azure SQL Hyperscale. Multi-AZ equivale a failover automatico com Azure SQL, e Read Replicas equivale a geo-replicacao do Azure SQL.</div>"
+        },
+        {
+          "title": "DynamoDB - Banco NoSQL Gerenciado",
+          "content": "<p>O Amazon DynamoDB e o banco de dados NoSQL key-value e document totalmente gerenciado da AWS. Se voce vem do Azure, e o equivalente ao <strong>Azure Cosmos DB</strong> (com API Table). O DynamoDB oferece latencia de milissegundos de um digito em qualquer escala.</p><h4>Conceitos Fundamentais</h4><p>No DynamoDB, voce trabalha com <strong>tables</strong>, <strong>items</strong> (registros) e <strong>attributes</strong> (campos). Cada tabela precisa de uma <strong>partition key</strong> (obrigatoria) e opcionalmente uma <strong>sort key</strong>, que juntas formam a chave primaria.</p><div class='code-block'><div class='code-header'><span>bash</span></div># Criar tabela DynamoDB\naws dynamodb create-table \\\n  --table-name Pedidos \\\n  --attribute-definitions \\\n    AttributeName=ClienteId,AttributeType=S \\\n    AttributeName=PedidoId,AttributeType=S \\\n  --key-schema \\\n    AttributeName=ClienteId,KeyType=HASH \\\n    AttributeName=PedidoId,KeyType=RANGE \\\n  --billing-mode PAY_PER_REQUEST\n\n# Inserir item\naws dynamodb put-item \\\n  --table-name Pedidos \\\n  --item '{\n    \"ClienteId\": {\"S\": \"C001\"},\n    \"PedidoId\": {\"S\": \"P2024-001\"},\n    \"Valor\": {\"N\": \"250.00\"},\n    \"Status\": {\"S\": \"ENVIADO\"}\n  }'\n\n# Consultar pedidos de um cliente\naws dynamodb query \\\n  --table-name Pedidos \\\n  --key-condition-expression \"ClienteId = :cid\" \\\n  --expression-attribute-values '{\":cid\": {\"S\": \"C001\"}}'</div><h4>Modos de Capacidade</h4><ul><li><strong>On-Demand (PAY_PER_REQUEST)</strong>: Paga por leitura/escrita realizada. Ideal para cargas imprevisiveis. Sem necessidade de planejamento de capacidade.</li><li><strong>Provisioned</strong>: Voce define RCUs (Read Capacity Units) e WCUs (Write Capacity Units). Mais barato para cargas previsiveis. Pode usar Auto Scaling.</li></ul><h4>Indices Secundarios</h4><ul><li><strong>GSI (Global Secondary Index)</strong>: Permite consultas com partition key diferente da tabela principal. Tem sua propria capacidade provisionada.</li><li><strong>LSI (Local Secondary Index)</strong>: Mesma partition key, sort key diferente. Deve ser criado na criacao da tabela.</li></ul><h4>DynamoDB Streams</h4><p>Streams capturam mudancas na tabela em tempo real (insert, update, delete). Essencial para arquiteturas event-driven, pode triggar Lambda functions para processamento em tempo real.</p><div class='key-point'>DynamoDB Streams + Lambda e um padrao poderoso para arquiteturas event-driven. Cada mudanca na tabela pode disparar uma funcao Lambda automaticamente, similar ao Azure Cosmos DB Change Feed com Azure Functions.</div><div class='info-box'><strong>Comparacao Azure:</strong> DynamoDB equivale ao Cosmos DB Table API. O modo On-Demand equivale ao Serverless do Cosmos DB. GSI/LSI sao semelhantes a indexacao personalizada do Cosmos DB. DynamoDB Streams equivale ao Change Feed do Cosmos DB.</div>"
+        },
+        {
+          "title": "ElastiCache - Cache em Memoria",
+          "content": "<p>O Amazon ElastiCache e um servico de cache em memoria gerenciado que suporta dois engines: <strong>Redis</strong> e <strong>Memcached</strong>. Cache e fundamental em arquiteturas de alta performance para reduzir latencia e carga no banco de dados principal.</p><h4>Redis vs Memcached</h4><p>A escolha entre Redis e Memcached depende dos seus requisitos:</p><ul><li><strong>Redis</strong>: Estruturas de dados ricas (strings, hashes, lists, sets, sorted sets), persistencia, replicacao, pub/sub, Lua scripting, suporte a cluster nativo. Ideal para session stores, leaderboards, filas e cache complexo.</li><li><strong>Memcached</strong>: Simples key-value, multi-threaded, sem persistencia, sem replicacao nativa. Ideal para cache simples de objetos com alto throughput.</li></ul><div class='key-point'>Na grande maioria dos casos, escolha Redis. Memcached so faz sentido quando voce precisa de cache simples com multi-threading e nao precisa de persistencia ou recursos avancados.</div><div class='code-block'><div class='code-header'><span>bash</span></div># Criar cluster Redis com replicacao\naws elasticache create-replication-group \\\n  --replication-group-id producao-cache \\\n  --replication-group-description \"Cache de producao\" \\\n  --engine redis \\\n  --engine-version 7.0 \\\n  --cache-node-type cache.r6g.large \\\n  --num-cache-clusters 3 \\\n  --automatic-failover-enabled \\\n  --multi-az-enabled \\\n  --at-rest-encryption-enabled \\\n  --transit-encryption-enabled\n\n# Criar cluster Memcached\naws elasticache create-cache-cluster \\\n  --cache-cluster-id cache-sessoes \\\n  --engine memcached \\\n  --cache-node-type cache.t4g.medium \\\n  --num-cache-nodes 3</div><h4>Padroes de Caching</h4><ul><li><strong>Lazy Loading (Cache-Aside)</strong>: A aplicacao verifica o cache primeiro. Em caso de miss, busca no banco e popula o cache. Dados podem ficar stale.</li><li><strong>Write-Through</strong>: Toda escrita no banco tambem escreve no cache. Dados sempre atualizados, mas maior latencia de escrita.</li><li><strong>TTL (Time-To-Live)</strong>: Combinar com qualquer estrategia para expirar dados automaticamente.</li></ul><div class='info-box'><strong>Comparacao Azure:</strong> O ElastiCache Redis equivale ao Azure Cache for Redis. O Azure nao tem equivalente direto do Memcached como servico gerenciado. Os padroes de caching sao os mesmos em ambas as plataformas.</div>"
+        },
+        {
+          "title": "Estrategias de Backup e Protecao de Dados",
+          "content": "<p>Uma estrategia de backup robusta e essencial para qualquer ambiente de producao. A AWS oferece o <strong>AWS Backup</strong> como servico centralizado para gerenciar backups de multiplos servicos.</p><h4>AWS Backup</h4><p>O AWS Backup permite criar <strong>backup plans</strong> que definem frequencia, retencao e destino dos backups. Suporta: EBS, RDS, DynamoDB, EFS, FSx, S3 e ate EC2 (AMIs).</p><div class='code-block'><div class='code-header'><span>bash</span></div># Criar vault de backup\naws backup create-backup-vault \\\n  --backup-vault-name vault-producao \\\n  --encryption-key-arn arn:aws:kms:sa-east-1:123456789:key/abc-123\n\n# Criar backup plan via CLI\naws backup create-backup-plan --backup-plan '{\n  \"BackupPlanName\": \"PlanoProducao\",\n  \"Rules\": [\n    {\n      \"RuleName\": \"BackupDiario\",\n      \"TargetBackupVaultName\": \"vault-producao\",\n      \"ScheduleExpression\": \"cron(0 2 * * ? *)\",\n      \"StartWindowMinutes\": 60,\n      \"CompletionWindowMinutes\": 180,\n      \"Lifecycle\": {\n        \"MoveToColdStorageAfterDays\": 30,\n        \"DeleteAfterDays\": 365\n      }\n    }\n  ]\n}'\n\n# Atribuir recursos ao plano\naws backup create-backup-selection \\\n  --backup-plan-id plan-abc123 \\\n  --backup-selection '{\n    \"SelectionName\": \"RecursosProducao\",\n    \"IamRoleArn\": \"arn:aws:iam::123456789:role/AWSBackupRole\",\n    \"Resources\": [\"*\"],\n    \"Conditions\": {\n      \"StringEquals\": [\n        { \"ConditionKey\": \"aws:ResourceTag/Environment\", \"ConditionValue\": \"production\" }\n      ]\n    }\n  }'</div><h4>Estrategias por Servico</h4><ul><li><strong>S3</strong>: Versionamento + replicacao cross-region + lifecycle para Glacier. Use S3 Object Lock para compliance (WORM).</li><li><strong>EBS</strong>: Snapshots automaticos via AWS Backup ou Amazon Data Lifecycle Manager. Snapshots sao incrementais.</li><li><strong>RDS</strong>: Backups automaticos (retencao 1-35 dias) + snapshots manuais (retidos ate exclusao). Suporte a PITR (Point-In-Time Recovery).</li><li><strong>DynamoDB</strong>: PITR continuo (ultimos 35 dias) + backups on-demand. Restauracao cria nova tabela.</li><li><strong>Aurora</strong>: Backups automaticos continuos para S3. Backtrack permite voltar no tempo sem restaurar snapshot.</li></ul><div class='warning-box'>Regra de ouro para backups: siga a estrategia 3-2-1. Tres copias dos dados, em dois tipos de midia diferentes, com uma copia off-site (outra regiao). Na AWS, isso se traduz em: dados originais + snapshot na mesma regiao + replicacao cross-region.</div><div class='info-box'><strong>Comparacao Azure:</strong> O AWS Backup equivale ao Azure Backup vault. O Azure tambem oferece Azure Site Recovery para DR mais completo. O conceito de backup plans da AWS e similar as Backup Policies do Azure. Ambas as plataformas suportam backup cross-region para DR.</div>"
+        }
+      ],
+      "keyPoints": [
+        "O S3 possui 7 classes de armazenamento - use lifecycle policies para mover dados automaticamente entre classes e otimizar custos",
+        "EBS gp3 e o tipo padrao recomendado pois permite configurar IOPS e throughput independentemente do tamanho do volume",
+        "RDS Multi-AZ e para alta disponibilidade (failover automatico), enquanto Read Replicas sao para escalar leituras - sao recursos complementares, nao substitutos",
+        "DynamoDB On-Demand e ideal para cargas imprevisiveis, mas Provisioned com Auto Scaling e mais economico para cargas previsiveis",
+        "Use AWS Backup como ponto central para gerenciar backups de todos os servicos, com a estrategia 3-2-1 como referencia"
+      ],
+      "practicalExercises": [
+        "Crie um bucket S3 com versionamento ativado, configure uma lifecycle policy que mova objetos para Standard-IA apos 30 dias e para Glacier apos 90 dias. Faca upload de um arquivo, modifique-o e verifique as versoes.",
+        "Crie uma instancia RDS PostgreSQL com Multi-AZ habilitado e uma Read Replica. Simule uma falha com reboot-with-failover e observe o comportamento. Conecte a aplicacao na Read Replica para leituras.",
+        "Crie uma tabela DynamoDB com partition key e sort key. Insira itens, crie um GSI e execute queries usando o indice. Ative Streams e configure uma Lambda para processar mudancas.",
+        "Configure o AWS Backup para proteger um volume EBS e uma instancia RDS, com backup diario e retencao de 30 dias. Teste a restauracao de um snapshot."
+      ]
+    },
+    "quiz": [
+      {
+        "question": "Qual classe de armazenamento S3 e mais adequada para dados que sao acessados uma vez por trimestre, mas que precisam de acesso em milissegundos quando solicitados?",
+        "options": [
+          "S3 Glacier Instant Retrieval",
+          "S3 Glacier Flexible Retrieval",
+          "S3 Standard-IA",
+          "S3 Glacier Deep Archive"
+        ],
+        "correctIndex": 0,
+        "explanation": "O S3 Glacier Instant Retrieval e projetado exatamente para este cenario: dados raramente acessados (uma vez por trimestre) mas que precisam de latencia em milissegundos. O Standard-IA e para acesso menos frequente, mas mais que trimestral. O Flexible Retrieval tem retrieval em minutos/horas, e o Deep Archive em 12-48 horas."
+      },
+      {
+        "question": "Qual a principal diferenca entre RDS Multi-AZ e Read Replicas?",
+        "options": [
+          "Multi-AZ usa replicacao assincrona, Read Replicas usam sincrona",
+          "Multi-AZ e para alta disponibilidade com failover automatico, Read Replicas sao para escalar leituras",
+          "Read Replicas suportam failover automatico, Multi-AZ nao",
+          "Multi-AZ permite ate 15 replicas, Read Replicas apenas 1"
+        ],
+        "correctIndex": 1,
+        "explanation": "Multi-AZ usa replicacao sincrona para uma replica standby (que NAO atende leituras) e faz failover automatico em caso de falha. Read Replicas usam replicacao assincrona e servem para distribuir carga de leitura. Sao recursos complementares - voce pode ter Multi-AZ E Read Replicas ao mesmo tempo."
+      },
+      {
+        "question": "Voce precisa de um volume EBS para um banco de dados de producao que requer 50.000 IOPS consistentes. Qual tipo de volume e mais adequado?",
+        "options": [
+          "gp3 (General Purpose SSD)",
+          "io2 Block Express",
+          "st1 (Throughput Optimized HDD)",
+          "gp2 (General Purpose SSD)"
+        ],
+        "correctIndex": 1,
+        "explanation": "O gp3 suporta ate 16.000 IOPS, insuficiente para 50.000 IOPS. O io2 Block Express suporta ate 256.000 IOPS e e projetado para cargas criticas de banco de dados. O st1 e HDD e nao oferece IOPS alto. O gp2 suporta ate 16.000 IOPS vinculados ao tamanho do volume."
+      },
+      {
+        "question": "Qual servico da AWS e o equivalente mais proximo ao Azure Cosmos DB?",
+        "options": [
+          "Amazon RDS",
+          "Amazon Aurora",
+          "Amazon DynamoDB",
+          "Amazon DocumentDB"
+        ],
+        "correctIndex": 2,
+        "explanation": "O DynamoDB e o banco NoSQL key-value e document totalmente gerenciado da AWS, equivalente ao Cosmos DB (especialmente com Table API). O RDS e Aurora sao bancos relacionais (equivalentes ao Azure SQL). O DocumentDB e compativel com MongoDB e equivale ao Cosmos DB com MongoDB API."
+      },
+      {
+        "question": "Uma lifecycle policy do S3 esta configurada para mover objetos para Glacier apos 90 dias. Um objeto foi criado ha 95 dias, mas foi acessado ontem. O que acontece?",
+        "options": [
+          "O objeto volta para S3 Standard automaticamente",
+          "O objeto ja foi movido para Glacier apos 90 dias, independente do acesso",
+          "A lifecycle policy e resetada e o objeto fica mais 90 dias em Standard",
+          "O objeto e movido para Glacier somente se nao for acessado por 90 dias consecutivos"
+        ],
+        "correctIndex": 1,
+        "explanation": "Lifecycle policies sao baseadas na data de criacao (ou ultima modificacao) do objeto, NAO no ultimo acesso. O objeto foi movido para Glacier no dia 90, independentemente de ter sido acessado. Para politicas baseadas em acesso, use S3 Intelligent-Tiering."
+      },
+      {
+        "question": "Qual a diferenca entre GSI e LSI no DynamoDB?",
+        "options": [
+          "GSI pode ter partition key diferente da tabela; LSI usa a mesma partition key mas sort key diferente",
+          "GSI e criado depois da tabela; LSI pode ser criado a qualquer momento",
+          "GSI e gratuito; LSI tem custo adicional",
+          "GSI suporta apenas leituras; LSI suporta leituras e escritas"
+        ],
+        "correctIndex": 0,
+        "explanation": "GSI (Global Secondary Index) permite consultas com uma partition key completamente diferente da tabela principal e pode ser criado/removido a qualquer momento. LSI (Local Secondary Index) usa a mesma partition key da tabela mas permite sort key diferente, e DEVE ser criado no momento da criacao da tabela."
+      },
+      {
+        "question": "Sua aplicacao precisa de um sistema de arquivos compartilhado entre multiplas instancias EC2 Linux. Qual servico voce deve usar?",
+        "options": [
+          "Amazon EBS com Multi-Attach",
+          "Amazon EFS",
+          "Amazon S3",
+          "Amazon FSx for Windows"
+        ],
+        "correctIndex": 1,
+        "explanation": "O EFS (Elastic File System) e um sistema de arquivos NFS gerenciado, projetado para ser montado em multiplas instancias EC2 Linux simultaneamente. EBS Multi-Attach e limitado a io2 e requer gerenciamento de escrita concorrente. S3 e object storage, nao file system. FSx for Windows usa SMB e nao e ideal para Linux."
+      },
+      {
+        "question": "Quando voce deve escolher ElastiCache Memcached em vez de Redis?",
+        "options": [
+          "Quando precisa de persistencia e replicacao",
+          "Quando precisa de estruturas de dados complexas como sorted sets",
+          "Quando precisa de cache simples multi-threaded sem necessidade de persistencia",
+          "Quando precisa de pub/sub messaging"
+        ],
+        "correctIndex": 2,
+        "explanation": "Memcached e ideal para cenarios de cache simples (key-value puro) onde voce precisa de multi-threading para alta performance e nao precisa de persistencia, replicacao, ou estruturas de dados ricas. Para todos os outros cenarios (persistencia, replicacao, pub/sub, sorted sets), Redis e a melhor escolha."
+      },
+      {
+        "question": "Voce ativou o versionamento em um bucket S3 e agora quer desativa-lo completamente. O que acontece?",
+        "options": [
+          "O versionamento e desativado e todas as versoes anteriores sao deletadas",
+          "O versionamento nao pode ser desativado, apenas suspenso - versoes anteriores permanecem",
+          "O versionamento e desativado mas versoes anteriores sao mantidas por 30 dias",
+          "Voce precisa esvaziar o bucket antes de desativar o versionamento"
+        ],
+        "correctIndex": 1,
+        "explanation": "Uma vez ativado, o versionamento do S3 nao pode ser completamente desativado, apenas suspenso. Quando suspenso, novas versoes nao sao criadas, mas todas as versoes anteriores continuam armazenadas (e gerando custo). Para remover versoes antigas, voce precisa usar lifecycle policies ou deleta-las manualmente."
+      },
+      {
+        "question": "Qual funcionalidade do Aurora permite voltar o banco de dados a um ponto no tempo sem precisar restaurar um snapshot?",
+        "options": [
+          "Aurora Multi-Master",
+          "Aurora Backtrack",
+          "Aurora Global Database",
+          "Aurora Serverless v2"
+        ],
+        "correctIndex": 1,
+        "explanation": "O Aurora Backtrack permite 'rebobinar' o banco de dados para um ponto especifico no tempo (ate 72 horas) sem precisar criar ou restaurar um snapshot. E quase instantaneo e opera no cluster existente. E diferente do PITR (Point-In-Time Recovery) tradicional que cria uma nova instancia a partir de um backup."
+      }
+    ]
+  },
+  "8": {
+    "id": 8,
+    "title": "CI/CD na AWS",
+    "description": "CodeCommit, CodeBuild, CodePipeline, CodeDeploy, GitHub Actions, estrategias de deploy",
+    "estimatedTime": "4h",
+    "azureEquivalent": "Azure DevOps Pipelines",
+    "lesson": {
+      "sections": [
+        {
+          "title": "Visao Geral do CI/CD na AWS e CodeCommit",
+          "content": "<p>O CI/CD (Continuous Integration / Continuous Delivery) e a espinha dorsal do DevOps. Na AWS, o ecossistema de CI/CD e composto por quatro servicos principais: <strong>CodeCommit</strong>, <strong>CodeBuild</strong>, <strong>CodePipeline</strong> e <strong>CodeDeploy</strong>. Se voce vem do Azure DevOps, pense neles como equivalentes separados ao Azure Repos, Azure Pipelines (build), Azure Pipelines (release) e estrategias de deploy do Azure.</p><h4>CodeCommit</h4><p>O CodeCommit era o servico Git gerenciado da AWS, equivalente ao Azure Repos. Porem, a AWS <strong>descontinuou novas contas no CodeCommit</strong> em julho de 2024. Repositorios existentes continuam funcionando, mas a recomendacao e migrar para GitHub, GitLab ou Bitbucket.</p><div class='warning-box'>O CodeCommit nao aceita mais novos clientes desde julho/2024. Para novos projetos, use GitHub (que tem integracao nativa com os servicos AWS) ou GitLab. Se voce tem repositorios existentes no CodeCommit, planeje a migracao.</div><div class='code-block'><div class='code-header'><span>bash</span></div># Migrar repositorio do CodeCommit para GitHub\n# 1. Clonar o repositorio do CodeCommit (mirror)\ngit clone --mirror https://git-codecommit.sa-east-1.amazonaws.com/v1/repos/meu-repo\n\n# 2. Adicionar GitHub como remote\ncd meu-repo.git\ngit remote add github https://github.com/minha-org/meu-repo.git\n\n# 3. Push mirror para GitHub\ngit push github --mirror\n\n# 4. Atualizar pipelines para apontar para GitHub\n# No CodePipeline, altere o source provider de CodeCommit para GitHub (via CodeStar Connections)</div><h4>Pipeline CI/CD Completo na AWS</h4><p>O fluxo tipico de CI/CD na AWS segue esta sequencia:</p><ol><li><strong>Source</strong>: GitHub/GitLab/CodeCommit detecta push ou PR</li><li><strong>Build</strong>: CodeBuild compila, testa e gera artefatos</li><li><strong>Approval</strong>: Aprovacao manual (opcional) para ambientes criticos</li><li><strong>Deploy</strong>: CodeDeploy distribui para EC2, ECS, Lambda ou EKS</li></ol><div class='info-box'><strong>Comparacao Azure:</strong> No Azure DevOps, tudo (repos, build, release, artifacts) fica em uma unica plataforma. Na AWS, sao servicos separados que se integram. A vantagem da AWS e a flexibilidade de substituir qualquer componente (ex: usar GitHub Actions no lugar do CodeBuild). A vantagem do Azure DevOps e a experiencia unificada.</div>"
+        },
+        {
+          "title": "CodeBuild - Build e Testes Automatizados",
+          "content": "<p>O AWS CodeBuild e um servico de build totalmente gerenciado que compila codigo-fonte, executa testes e produz artefatos. Nao ha servidores para gerenciar - voce paga apenas pelo tempo de build. E equivalente ao stage de Build do <strong>Azure Pipelines</strong>.</p><h4>Arquivo buildspec.yml</h4><p>O buildspec.yml e o coracao do CodeBuild. Define as fases do build, variaveis de ambiente, cache e artefatos de saida.</p><div class='code-block'><div class='code-header'><span>yaml</span></div># buildspec.yml - Pipeline completo para aplicacao Node.js\nversion: 0.2\n\nenv:\n  variables:\n    NODE_ENV: \"production\"\n  parameter-store:\n    DB_PASSWORD: \"/app/producao/db-password\"\n  secrets-manager:\n    API_KEY: \"producao/api-key:API_KEY\"\n\nphases:\n  install:\n    runtime-versions:\n      nodejs: 18\n    commands:\n      - echo \"Instalando dependencias...\"\n      - npm ci\n\n  pre_build:\n    commands:\n      - echo \"Executando linting e testes...\"\n      - npm run lint\n      - npm run test -- --coverage\n      - echo \"Login no ECR...\"\n      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY\n\n  build:\n    commands:\n      - echo \"Build da aplicacao...\"\n      - npm run build\n      - echo \"Build da imagem Docker...\"\n      - docker build -t $ECR_REGISTRY/$ECR_REPO:$CODEBUILD_RESOLVED_SOURCE_VERSION .\n      - docker tag $ECR_REGISTRY/$ECR_REPO:$CODEBUILD_RESOLVED_SOURCE_VERSION $ECR_REGISTRY/$ECR_REPO:latest\n\n  post_build:\n    commands:\n      - echo \"Push da imagem para ECR...\"\n      - docker push $ECR_REGISTRY/$ECR_REPO:$CODEBUILD_RESOLVED_SOURCE_VERSION\n      - docker push $ECR_REGISTRY/$ECR_REPO:latest\n      - echo \"Gerando arquivo de definicao para ECS...\"\n      - printf '[{\"name\":\"app\",\"imageUri\":\"%s\"}]' $ECR_REGISTRY/$ECR_REPO:$CODEBUILD_RESOLVED_SOURCE_VERSION > imagedefinitions.json\n\nartifacts:\n  files:\n    - imagedefinitions.json\n    - appspec.yml\n    - taskdef.json\n\ncache:\n  paths:\n    - 'node_modules/**/*'\n\nreports:\n  coverage-report:\n    files:\n      - 'coverage/clover.xml'\n    file-format: CLOVERXML</div><div class='key-point'>O CodeBuild integra nativamente com Parameter Store e Secrets Manager para gerenciar credenciais de forma segura. Nunca hardcode senhas ou chaves no buildspec.yml.</div><h4>Ambientes de Build</h4><p>O CodeBuild oferece ambientes gerenciados (Ubuntu, Amazon Linux, Windows) com diversos runtimes pre-configurados. Voce pode escolher o tamanho do compute (small, medium, large, 2xlarge) e ate usar imagens Docker customizadas como ambiente de build.</p><div class='code-block'><div class='code-header'><span>bash</span></div># Criar projeto CodeBuild\naws codebuild create-project \\\n  --name minha-app-build \\\n  --source type=GITHUB,location=https://github.com/minha-org/minha-app \\\n  --artifacts type=S3,location=meu-bucket-artefatos \\\n  --environment type=LINUX_CONTAINER,computeType=BUILD_GENERAL1_MEDIUM,image=aws/codebuild/amazonlinux2-x86_64-standard:5.0,privilegedMode=true \\\n  --service-role arn:aws:iam::123456789:role/CodeBuildRole\n\n# Iniciar build manualmente\naws codebuild start-build --project-name minha-app-build</div><div class='info-box'><strong>Comparacao Azure:</strong> O buildspec.yml e equivalente ao azure-pipelines.yml. A estrutura de phases (install, pre_build, build, post_build) equivale a steps/tasks no Azure Pipelines. O CodeBuild usa ambientes pre-configurados similares aos microsoft-hosted agents do Azure. A integracao com Secrets Manager/Parameter Store equivale ao Azure Key Vault integration no Azure Pipelines.</div>"
+        },
+        {
+          "title": "CodePipeline - Orquestracao de Pipeline",
+          "content": "<p>O AWS CodePipeline e o servico de orquestracao que conecta source, build, test e deploy em um fluxo automatizado. E o equivalente ao <strong>Release Pipeline do Azure DevOps</strong> ou ao conceito de pipeline multi-stage.</p><h4>Estrutura do Pipeline</h4><p>Um pipeline e composto por <strong>stages</strong> (etapas), e cada stage contem <strong>actions</strong> (acoes). As actions podem ser sequenciais ou paralelas dentro de um stage.</p><div class='code-block'><div class='code-header'><span>bash</span></div># Criar pipeline via CLI com JSON\naws codepipeline create-pipeline --cli-input-json '{\n  \"pipeline\": {\n    \"name\": \"MeuPipeline-Producao\",\n    \"roleArn\": \"arn:aws:iam::123456789:role/CodePipelineRole\",\n    \"artifactStore\": {\n      \"type\": \"S3\",\n      \"location\": \"meu-bucket-pipeline-artefatos\"\n    },\n    \"stages\": [\n      {\n        \"name\": \"Source\",\n        \"actions\": [{\n          \"name\": \"GitHub-Source\",\n          \"actionTypeId\": {\n            \"category\": \"Source\",\n            \"owner\": \"AWS\",\n            \"provider\": \"CodeStarSourceConnection\",\n            \"version\": \"1\"\n          },\n          \"configuration\": {\n            \"ConnectionArn\": \"arn:aws:codestar-connections:sa-east-1:123456789:connection/abc-123\",\n            \"FullRepositoryId\": \"minha-org/minha-app\",\n            \"BranchName\": \"main\"\n          },\n          \"outputArtifacts\": [{\"name\": \"SourceCode\"}]\n        }]\n      },\n      {\n        \"name\": \"Build\",\n        \"actions\": [{\n          \"name\": \"CodeBuild\",\n          \"actionTypeId\": {\n            \"category\": \"Build\",\n            \"owner\": \"AWS\",\n            \"provider\": \"CodeBuild\",\n            \"version\": \"1\"\n          },\n          \"configuration\": { \"ProjectName\": \"minha-app-build\" },\n          \"inputArtifacts\": [{\"name\": \"SourceCode\"}],\n          \"outputArtifacts\": [{\"name\": \"BuildOutput\"}]\n        }]\n      },\n      {\n        \"name\": \"Approval-Producao\",\n        \"actions\": [{\n          \"name\": \"ManualApproval\",\n          \"actionTypeId\": {\n            \"category\": \"Approval\",\n            \"owner\": \"AWS\",\n            \"provider\": \"Manual\",\n            \"version\": \"1\"\n          },\n          \"configuration\": {\n            \"NotificationArn\": \"arn:aws:sns:sa-east-1:123456789:ApprovalNotifications\",\n            \"CustomData\": \"Aprovar deploy para producao?\"\n          }\n        }]\n      },\n      {\n        \"name\": \"Deploy-Producao\",\n        \"actions\": [{\n          \"name\": \"ECS-Deploy\",\n          \"actionTypeId\": {\n            \"category\": \"Deploy\",\n            \"owner\": \"AWS\",\n            \"provider\": \"ECS\",\n            \"version\": \"1\"\n          },\n          \"configuration\": {\n            \"ClusterName\": \"producao-cluster\",\n            \"ServiceName\": \"minha-app-service\"\n          },\n          \"inputArtifacts\": [{\"name\": \"BuildOutput\"}]\n        }]\n      }\n    ]\n  }\n}'</div><h4>Aprovacoes Manuais</h4><p>O stage de Approval e essencial para ambientes de producao. Quando o pipeline chega neste stage, ele pausa e envia uma notificacao via SNS. Um usuario autorizado deve aprovar ou rejeitar para continuar.</p><div class='key-point'>Sempre adicione um stage de aprovacao manual antes do deploy em producao. Configure notificacoes via SNS para alertar o time e defina um timeout (padrao e 7 dias).</div><div class='info-box'><strong>Comparacao Azure:</strong> O CodePipeline equivale ao Azure Pipelines (release). Stages equivalem a Stages/Environments no Azure DevOps. A aprovacao manual equivale aos Approvals and Checks do Azure DevOps. O CodePipeline usa S3 para armazenar artefatos entre stages, enquanto o Azure usa Azure Artifacts ou feeds internos.</div>"
+        },
+        {
+          "title": "CodeDeploy - Estrategias de Deploy",
+          "content": "<p>O AWS CodeDeploy automatiza deployments para EC2, ECS, Lambda e on-premises. O diferencial do CodeDeploy sao as <strong>estrategias de deploy</strong> que minimizam risco e downtime.</p><h4>Estrategias de Deployment</h4><ul><li><strong>In-Place (Rolling)</strong>: Atualiza instancias em lotes. Cada lote e desregistrado do load balancer, atualizado e registrado novamente. Disponivel para EC2 e on-premises.</li><li><strong>Blue/Green</strong>: Cria um novo conjunto de instancias (green), faz deploy nele, e redireciona o trafego do antigo (blue) para o novo. Rollback instantaneo redirecionando de volta. Disponivel para EC2, ECS e Lambda.</li><li><strong>Canary</strong>: Direciona uma porcentagem pequena do trafego para a nova versao. Se nao houver erros, expande gradualmente. Para ECS e Lambda.</li><li><strong>Linear</strong>: Similar ao canary, mas incrementa o trafego em intervalos regulares. Ex: 10% a cada 10 minutos.</li></ul><div class='code-block'><div class='code-header'><span>yaml</span></div># appspec.yml para deploy em EC2\nversion: 0.0\nos: linux\nfiles:\n  - source: /\n    destination: /opt/minha-app\n\nhooks:\n  BeforeInstall:\n    - location: scripts/antes-instalar.sh\n      timeout: 300\n  AfterInstall:\n    - location: scripts/depois-instalar.sh\n      timeout: 300\n  ApplicationStart:\n    - location: scripts/iniciar-app.sh\n      timeout: 60\n  ValidateService:\n    - location: scripts/validar-saude.sh\n      timeout: 120</div><div class='code-block'><div class='code-header'><span>yaml</span></div># appspec.yml para deploy Blue/Green em ECS\nversion: 0.0\nResources:\n  - TargetService:\n      Type: AWS::ECS::Service\n      Properties:\n        TaskDefinition: arn:aws:ecs:sa-east-1:123456789:task-definition/minha-app:5\n        LoadBalancerInfo:\n          ContainerName: \"app\"\n          ContainerPort: 8080\n        PlatformVersion: \"LATEST\"\n\nHooks:\n  - BeforeInstall: \"LambdaFunctionToValidateBeforeTrafficShift\"\n  - AfterInstall: \"LambdaFunctionToValidateAfterTrafficShift\"\n  - AfterAllowTrafficHook: \"LambdaFunctionToValidateAfterAllowTraffic\"</div><div class='code-block'><div class='code-header'><span>bash</span></div># Criar deployment group com Blue/Green para ECS\naws deploy create-deployment-group \\\n  --application-name MinhaApp \\\n  --deployment-group-name producao-bg \\\n  --service-role-arn arn:aws:iam::123456789:role/CodeDeployRole \\\n  --deployment-config-name CodeDeployDefault.ECSCanary10Percent5Minutes \\\n  --ecs-services clusterName=producao,serviceName=minha-app-service \\\n  --load-balancer-info targetGroupPairInfoList=[{targetGroups=[{name=tg-blue},{name=tg-green}],prodTrafficRoute={listenerArns=[arn:aws:elasticloadbalancing:sa-east-1:123456789:listener/app/meu-alb/abc/def]}}] \\\n  --blue-green-deployment-configuration \"terminateBlueInstancesOnDeploymentSuccess={action=TERMINATE,terminationWaitTimeInMinutes=60},deploymentReadyOption={actionOnTimeout=CONTINUE_DEPLOYMENT,waitTimeInMinutes=0}\"</div><div class='warning-box'>Em deploys Blue/Green, sempre defina um periodo de espera antes de terminar as instancias blue (terminationWaitTimeInMinutes). Isso permite rollback rapido caso problemas sejam detectados apos a transicao.</div><div class='info-box'><strong>Comparacao Azure:</strong> O CodeDeploy equivale as estrategias de deploy do Azure App Service (slots) e Azure Kubernetes Service. Blue/Green equivale a Deployment Slots com swap no Azure App Service. Canary equivale a Traffic Manager ou Application Gateway com pesos no Azure.</div>"
+        },
+        {
+          "title": "Integracao com GitHub Actions e Gerenciamento de Artefatos",
+          "content": "<p>Com a descontinuacao do CodeCommit, a integracao do GitHub Actions com servicos AWS se tornou o padrao de mercado para CI/CD. O GitHub Actions pode substituir ou complementar o CodeBuild e CodePipeline.</p><h4>GitHub Actions para AWS</h4><div class='code-block'><div class='code-header'><span>yaml</span></div># .github/workflows/deploy.yml\nname: Deploy para AWS\n\non:\n  push:\n    branches: [main]\n  pull_request:\n    branches: [main]\n\npermissions:\n  id-token: write\n  contents: read\n\njobs:\n  build-and-deploy:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n\n      # Autenticacao via OIDC (sem access keys!)\n      - name: Configure AWS Credentials\n        uses: aws-actions/configure-aws-credentials@v4\n        with:\n          role-to-assume: arn:aws:iam::123456789:role/GitHubActionsRole\n          aws-region: sa-east-1\n\n      # Login no ECR\n      - name: Login to Amazon ECR\n        id: login-ecr\n        uses: aws-actions/amazon-ecr-login@v2\n\n      # Build e Push da imagem\n      - name: Build, tag, and push image\n        env:\n          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}\n          ECR_REPOSITORY: minha-app\n          IMAGE_TAG: ${{ github.sha }}\n        run: |\n          docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG .\n          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG\n\n      # Deploy para ECS\n      - name: Deploy to ECS\n        uses: aws-actions/amazon-ecs-deploy-task-definition@v2\n        with:\n          task-definition: task-definition.json\n          service: minha-app-service\n          cluster: producao-cluster\n          wait-for-service-stability: true</div><div class='key-point'>Sempre use OIDC (OpenID Connect) para autenticar GitHub Actions na AWS em vez de access keys. OIDC gera credenciais temporarias automaticamente, eliminando o risco de vazamento de chaves.</div><h4>Gerenciamento de Artefatos</h4><p>Na AWS, artefatos de build sao tipicamente armazenados em dois lugares:</p><ul><li><strong>Amazon S3</strong>: Para artefatos genericos (ZIPs, JARs, binarios compilados). O CodePipeline usa S3 automaticamente para passar artefatos entre stages.</li><li><strong>Amazon ECR (Elastic Container Registry)</strong>: Para imagens Docker. Equivalente ao Azure Container Registry (ACR).</li></ul><div class='code-block'><div class='code-header'><span>bash</span></div># Criar repositorio ECR\naws ecr create-repository \\\n  --repository-name minha-app \\\n  --image-scanning-configuration scanOnPush=true \\\n  --encryption-configuration encryptionType=KMS\n\n# Configurar lifecycle policy no ECR (limpar imagens antigas)\naws ecr put-lifecycle-policy \\\n  --repository-name minha-app \\\n  --lifecycle-policy-text '{\n    \"rules\": [{\n      \"rulePriority\": 1,\n      \"description\": \"Manter apenas 10 imagens mais recentes\",\n      \"selection\": {\n        \"tagStatus\": \"any\",\n        \"countType\": \"imageCountMoreThan\",\n        \"countNumber\": 10\n      },\n      \"action\": { \"type\": \"expire\" }\n    }]\n  }'</div><div class='info-box'><strong>Comparacao Azure:</strong> O GitHub Actions com AWS OIDC equivale ao Azure DevOps com Service Connections, porem mais seguro. O ECR equivale ao Azure Container Registry (ACR). O S3 para artefatos equivale ao Azure Artifacts ou Azure Blob para armazenamento de artefatos de pipeline.</div>"
+        },
+        {
+          "title": "Pipeline Patterns para EKS e Boas Praticas",
+          "content": "<p>Deploy em clusters Kubernetes (EKS) via pipeline requer padroes especificos para lidar com manifests, Helm charts e estrategias de rollout.</p><h4>Pipeline para EKS com CodePipeline + CodeBuild</h4><div class='code-block'><div class='code-header'><span>yaml</span></div># buildspec-deploy-eks.yml\nversion: 0.2\n\nenv:\n  variables:\n    EKS_CLUSTER: \"producao-cluster\"\n    K8S_NAMESPACE: \"minha-app\"\n\nphases:\n  install:\n    commands:\n      - echo \"Instalando kubectl e helm...\"\n      - curl -LO https://dl.k8s.io/release/v1.28.0/bin/linux/amd64/kubectl\n      - chmod +x kubectl && mv kubectl /usr/local/bin/\n      - curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash\n\n  pre_build:\n    commands:\n      - echo \"Configurando kubeconfig...\"\n      - aws eks update-kubeconfig --name $EKS_CLUSTER --region $AWS_DEFAULT_REGION\n      - echo \"Verificando conectividade...\"\n      - kubectl get nodes\n\n  build:\n    commands:\n      - echo \"Deploy via Helm...\"\n      - |\n        helm upgrade --install minha-app ./helm-chart \\\n          --namespace $K8S_NAMESPACE \\\n          --create-namespace \\\n          --set image.repository=$ECR_REGISTRY/$ECR_REPO \\\n          --set image.tag=$CODEBUILD_RESOLVED_SOURCE_VERSION \\\n          --set replicaCount=3 \\\n          --wait \\\n          --timeout 300s\n\n  post_build:\n    commands:\n      - echo \"Verificando deploy...\"\n      - kubectl rollout status deployment/minha-app -n $K8S_NAMESPACE --timeout=120s\n      - kubectl get pods -n $K8S_NAMESPACE</div><h4>GitOps com ArgoCD</h4><p>Uma alternativa ao pipeline push-based e o modelo GitOps com ArgoCD. Neste modelo, o pipeline atualiza o manifest no repositorio Git, e o ArgoCD (rodando dentro do EKS) detecta a mudanca e aplica automaticamente.</p><div class='code-block'><div class='code-header'><span>bash</span></div># No pipeline CI, apos build da imagem:\n# Atualizar o tag da imagem no repositorio de manifests GitOps\ngit clone https://github.com/minha-org/k8s-manifests.git\ncd k8s-manifests\nsed -i \"s|image:.*|image: $ECR_REGISTRY/$ECR_REPO:$NEW_TAG|\" apps/minha-app/deployment.yaml\ngit add . && git commit -m \"chore: update minha-app to $NEW_TAG\"\ngit push origin main\n# O ArgoCD detecta a mudanca e faz o deploy automaticamente</div><h4>Boas Praticas de CI/CD na AWS</h4><ul><li><strong>Use OIDC</strong> para autenticacao entre GitHub Actions e AWS - nunca armazene access keys</li><li><strong>Separe pipelines</strong> por ambiente (dev, staging, producao) com aprovacoes entre eles</li><li><strong>Imutabilidade de artefatos</strong>: use tags unicas (commit SHA) nas imagens Docker, nunca sobrescreva latest em producao</li><li><strong>Testes em cada stage</strong>: unit tests no build, integration tests no staging, smoke tests apos deploy</li><li><strong>Rollback automatico</strong>: configure alarms do CloudWatch como trigger para rollback no CodeDeploy</li><li><strong>Scan de seguranca</strong>: ative image scanning no ECR e use ferramentas como Snyk ou Trivy no pipeline</li></ul><div class='warning-box'>Nunca faca deploy direto em producao sem pelo menos um ambiente de staging. Use feature flags para controlar funcionalidades em producao sem precisar de redeploy.</div><div class='info-box'><strong>Comparacao Azure:</strong> O padrao GitOps com ArgoCD no EKS equivale ao Flux com AKS no Azure. O conceito e identico: o pipeline CI atualiza manifests no Git, e o operador no cluster sincroniza automaticamente. No Azure DevOps, voce pode usar Environments com approval gates similar aos stages de approval no CodePipeline.</div>"
+        }
+      ],
+      "keyPoints": [
+        "O CodeCommit foi descontinuado para novos clientes - use GitHub com OIDC para autenticacao segura na AWS sem access keys",
+        "O buildspec.yml e o arquivo central do CodeBuild - integre com Parameter Store e Secrets Manager para credenciais, nunca hardcode segredos",
+        "CodePipeline orquestra o fluxo completo: sempre adicione aprovacao manual antes de deploy em producao",
+        "Blue/Green e a estrategia mais segura para producao - permite rollback instantaneo redirecionando trafego de volta",
+        "Para EKS, considere o modelo GitOps com ArgoCD como alternativa ao push-based deploy via CodePipeline"
+      ],
+      "practicalExercises": [
+        "Crie um pipeline completo no CodePipeline com source do GitHub (via CodeStar Connection), build no CodeBuild com buildspec.yml que roda testes e gera imagem Docker, e deploy no ECS com estrategia Blue/Green.",
+        "Configure um workflow no GitHub Actions que autentica na AWS via OIDC, faz build de uma imagem Docker, push para ECR, e deploy para ECS. Compare a experiencia com o pipeline equivalente usando CodePipeline + CodeBuild.",
+        "Implemente um pipeline de deploy para EKS usando CodeBuild com Helm. Configure rollback automatico baseado em CloudWatch alarms quando a taxa de erro exceder 5%.",
+        "Configure lifecycle policies no ECR para manter apenas as 10 imagens mais recentes. Crie um segundo pipeline que faz deploy em staging automaticamente e requer aprovacao manual para producao."
+      ]
+    },
+    "quiz": [
+      {
+        "question": "Qual servico da AWS foi descontinuado para novos clientes em 2024 e qual a alternativa recomendada?",
+        "options": [
+          "CodeBuild - usar GitHub Actions",
+          "CodeCommit - usar GitHub ou GitLab",
+          "CodePipeline - usar Jenkins",
+          "CodeDeploy - usar ArgoCD"
+        ],
+        "correctIndex": 1,
+        "explanation": "O AWS CodeCommit foi descontinuado para novos clientes em julho de 2024. A AWS recomenda usar GitHub, GitLab ou Bitbucket como repositorio Git. Os demais servicos (CodeBuild, CodePipeline, CodeDeploy) continuam ativos e recebendo atualizacoes."
+      },
+      {
+        "question": "No buildspec.yml do CodeBuild, qual secao voce usa para integrar com o AWS Secrets Manager?",
+        "options": [
+          "phases.install.secrets",
+          "env.secrets-manager",
+          "variables.secrets",
+          "parameters.secrets"
+        ],
+        "correctIndex": 1,
+        "explanation": "No buildspec.yml, a secao env.secrets-manager permite referenciar segredos armazenados no AWS Secrets Manager. Eles sao injetados como variaveis de ambiente durante o build. Similarmente, env.parameter-store permite acessar parametros do SSM Parameter Store."
+      },
+      {
+        "question": "Qual estrategia de deploy do CodeDeploy permite rollback instantaneo redirecionando trafego de volta para a versao anterior?",
+        "options": [
+          "In-Place (Rolling)",
+          "Canary",
+          "Blue/Green",
+          "All-at-once"
+        ],
+        "correctIndex": 2,
+        "explanation": "Blue/Green cria um novo ambiente (green) ao lado do existente (blue). Apos validacao, o trafego e redirecionado para o green. Se houver problemas, o rollback e instantaneo: basta redirecionar o trafego de volta para o blue, que ainda esta rodando a versao anterior intacta."
+      },
+      {
+        "question": "Qual a forma mais segura de autenticar GitHub Actions com a AWS?",
+        "options": [
+          "Armazenar AWS Access Keys como GitHub Secrets",
+          "Usar IAM user com permissoes restritas",
+          "Usar OIDC (OpenID Connect) com IAM Role",
+          "Usar token temporario gerado manualmente"
+        ],
+        "correctIndex": 2,
+        "explanation": "OIDC (OpenID Connect) e a forma mais segura pois gera credenciais temporarias automaticamente, sem armazenar access keys. O GitHub prova sua identidade para a AWS via token OIDC, e a AWS assume uma IAM Role especifica. Isso elimina completamente o risco de vazamento de chaves."
+      },
+      {
+        "question": "No CodePipeline, como voce implementa uma aprovacao manual antes do deploy em producao?",
+        "options": [
+          "Usando um stage com action do tipo Manual Approval e notificacao via SNS",
+          "Configurando um webhook que pausa o pipeline",
+          "Adicionando um sleep no buildspec.yml",
+          "Usando um Lambda function que espera input"
+        ],
+        "correctIndex": 0,
+        "explanation": "O CodePipeline suporta actions do tipo Approval com provider Manual. Quando o pipeline chega neste stage, pausa e envia uma notificacao via SNS. Um usuario autorizado deve aprovar ou rejeitar pelo console ou CLI para que o pipeline continue. O timeout padrao e 7 dias."
+      },
+      {
+        "question": "Qual e o equivalente do Azure Container Registry (ACR) na AWS?",
+        "options": [
+          "Amazon S3",
+          "Amazon ECR (Elastic Container Registry)",
+          "AWS CodeArtifact",
+          "Amazon ECS"
+        ],
+        "correctIndex": 1,
+        "explanation": "O Amazon ECR (Elastic Container Registry) e o registro de imagens Docker gerenciado da AWS, equivalente ao ACR do Azure. Suporta image scanning, criptografia, lifecycle policies e integracao nativa com ECS e EKS. O CodeArtifact e para pacotes de linguagens (npm, Maven, pip), nao imagens Docker."
+      },
+      {
+        "question": "Em um pipeline GitOps para EKS, qual e o papel do ArgoCD?",
+        "options": [
+          "Fazer build das imagens Docker",
+          "Gerenciar o repositorio Git",
+          "Detectar mudancas no repositorio de manifests e aplicar automaticamente no cluster",
+          "Executar testes automatizados"
+        ],
+        "correctIndex": 2,
+        "explanation": "No modelo GitOps, o ArgoCD roda dentro do cluster EKS e monitora um repositorio Git que contem os manifests Kubernetes. Quando detecta mudancas (ex: novo tag de imagem), aplica automaticamente no cluster. O pipeline CI e responsavel apenas por build/push da imagem e atualizar o manifest no Git."
+      },
+      {
+        "question": "Qual arquivo define os hooks de lifecycle do CodeDeploy para deploys em EC2?",
+        "options": [
+          "buildspec.yml",
+          "appspec.yml",
+          "deploy.yml",
+          "taskdef.json"
+        ],
+        "correctIndex": 1,
+        "explanation": "O appspec.yml e o arquivo de especificacao do CodeDeploy. Para EC2, define quais arquivos copiar (files) e scripts a executar em cada fase do deploy (hooks): BeforeInstall, AfterInstall, ApplicationStart e ValidateService. O buildspec.yml e do CodeBuild, nao do CodeDeploy."
+      },
+      {
+        "question": "Voce quer que seu pipeline faca rollback automatico quando a taxa de erro aumentar apos um deploy. Como implementar isso?",
+        "options": [
+          "Configurar um cron job que verifica metricas periodicamente",
+          "Usar CloudWatch Alarms como trigger de rollback no CodeDeploy",
+          "Adicionar um script de health check no buildspec.yml",
+          "Implementar rollback manual via aprovacao reversa"
+        ],
+        "correctIndex": 1,
+        "explanation": "O CodeDeploy integra nativamente com CloudWatch Alarms. Voce pode configurar um alarm baseado em metricas (ex: taxa de erro HTTP 5xx > 5%) e associa-lo ao deployment group. Se o alarm disparar durante ou apos o deploy, o CodeDeploy faz rollback automatico para a versao anterior."
+      },
+      {
+        "question": "Qual a vantagem da estrategia Canary sobre Blue/Green no CodeDeploy?",
+        "options": [
+          "Canary e mais rapida que Blue/Green",
+          "Canary permite testar com uma porcentagem pequena de trafego real antes de expor todos os usuarios",
+          "Canary usa menos recursos que Blue/Green",
+          "Canary permite rollback mais rapido que Blue/Green"
+        ],
+        "correctIndex": 1,
+        "explanation": "A principal vantagem do Canary e a capacidade de testar a nova versao com uma porcentagem pequena de trafego real (ex: 10%) antes de rotear todo o trafego. Isso permite detectar problemas com impacto limitado. Blue/Green redireciona 100% do trafego de uma vez. Porem, Blue/Green oferece rollback mais rapido (redirecionar trafego de volta)."
+      }
+    ]
+  },
+  "9": {
+    "id": 9,
+    "title": "IaC - CloudFormation, CDK & Terraform",
+    "description": "CloudFormation templates, AWS CDK constructs, Terraform com AWS, comparacoes e boas praticas",
+    "estimatedTime": "5h",
+    "azureEquivalent": "ARM Templates, Bicep, Terraform",
+    "lesson": {
+      "sections": [
+        {
+          "title": "Introducao a Infrastructure as Code na AWS",
+          "content": "<p>Infrastructure as Code (IaC) e a pratica de gerenciar e provisionar infraestrutura atraves de arquivos de definicao em vez de configuracao manual. Na AWS, existem tres ferramentas principais de IaC, cada uma com suas vantagens.</p><h4>As Tres Opcoes na AWS</h4><ul><li><strong>AWS CloudFormation</strong>: Servico nativo da AWS. Templates declarativos em YAML/JSON. Equivalente direto ao <strong>ARM Templates</strong> do Azure.</li><li><strong>AWS CDK (Cloud Development Kit)</strong>: Abstrai CloudFormation usando linguagens de programacao (TypeScript, Python, Java, Go, C#). Equivalente ao <strong>Bicep</strong> do Azure (mas mais poderoso por usar linguagens reais).</li><li><strong>Terraform (HashiCorp)</strong>: Multi-cloud, usa HCL (HashiCorp Configuration Language). Funciona identicamente na AWS, Azure, GCP e outros providers. Voce ja pode conhece-lo do Azure.</li></ul><div class='key-point'>Se voce vem do Azure: ARM Templates = CloudFormation (verboso, declarativo), Bicep = CDK (abstraido, mais produtivo), e Terraform funciona da mesma forma em ambas as plataformas.</div><h4>Quando Usar Cada Um</h4><p>A escolha depende do contexto do seu time e projeto:</p><ul><li><strong>CloudFormation</strong>: Quando voce precisa de integracao nativa profunda com servicos AWS, precisa usar Service Catalog, ou a empresa padronizou nele.</li><li><strong>CDK</strong>: Quando voce quer produtividade e tem desenvolvedores que preferem linguagens de programacao. Ideal para patterns complexos e reutilizaveis.</li><li><strong>Terraform</strong>: Quando voce trabalha em ambiente multi-cloud, ja tem expertise da equipe, ou precisa gerenciar recursos fora da AWS (GitHub, Datadog, PagerDuty).</li></ul><div class='info-box'><strong>Comparacao Azure:</strong> A jornada tipica no Azure e: ARM Templates (complexo) -> Bicep (simplificado) -> Terraform (multi-cloud). Na AWS e similar: CloudFormation (complexo) -> CDK (simplificado) -> Terraform (multi-cloud). Se voce ja usa Terraform no Azure, a transicao para AWS e trocar o provider de azurerm para aws.</div>"
+        },
+        {
+          "title": "CloudFormation - Templates, Stacks e Change Sets",
+          "content": "<p>O AWS CloudFormation e o servico nativo de IaC. Voce define sua infraestrutura em um <strong>template</strong> (YAML ou JSON), e o CloudFormation cria e gerencia os recursos como uma <strong>stack</strong> (pilha).</p><h4>Estrutura do Template</h4><div class='code-block'><div class='code-header'><span>yaml</span></div># template-vpc.yaml\nAWSTemplateFormatVersion: '2010-09-09'\nDescription: 'VPC de producao com subnets publicas e privadas'\n\nParameters:\n  Ambiente:\n    Type: String\n    Default: producao\n    AllowedValues: [dev, staging, producao]\n  VpcCIDR:\n    Type: String\n    Default: '10.0.0.0/16'\n\nMappings:\n  RegionConfig:\n    sa-east-1:\n      AMI: ami-0abcdef1234567890\n    us-east-1:\n      AMI: ami-0fedcba9876543210\n\nConditions:\n  IsProducao: !Equals [!Ref Ambiente, producao]\n\nResources:\n  VPC:\n    Type: AWS::EC2::VPC\n    Properties:\n      CidrBlock: !Ref VpcCIDR\n      EnableDnsHostnames: true\n      EnableDnsSupport: true\n      Tags:\n        - Key: Name\n          Value: !Sub 'vpc-${Ambiente}'\n        - Key: Environment\n          Value: !Ref Ambiente\n\n  SubnetPublica:\n    Type: AWS::EC2::Subnet\n    Properties:\n      VpcId: !Ref VPC\n      CidrBlock: '10.0.1.0/24'\n      AvailabilityZone: !Select [0, !GetAZs '']\n      MapPublicIpOnLaunch: true\n      Tags:\n        - Key: Name\n          Value: !Sub 'subnet-publica-${Ambiente}'\n\n  InternetGateway:\n    Type: AWS::EC2::InternetGateway\n    Condition: IsProducao\n    Properties:\n      Tags:\n        - Key: Name\n          Value: !Sub 'igw-${Ambiente}'\n\nOutputs:\n  VpcId:\n    Description: ID da VPC criada\n    Value: !Ref VPC\n    Export:\n      Name: !Sub '${Ambiente}-VpcId'\n  SubnetPublicaId:\n    Description: ID da subnet publica\n    Value: !Ref SubnetPublica</div><h4>Gerenciamento de Stacks</h4><div class='code-block'><div class='code-header'><span>bash</span></div># Criar stack\naws cloudformation create-stack \\\n  --stack-name vpc-producao \\\n  --template-body file://template-vpc.yaml \\\n  --parameters ParameterKey=Ambiente,ParameterValue=producao\n\n# Criar Change Set (preview de mudancas)\naws cloudformation create-change-set \\\n  --stack-name vpc-producao \\\n  --change-set-name adicionar-subnet-privada \\\n  --template-body file://template-vpc-v2.yaml\n\n# Visualizar mudancas do Change Set\naws cloudformation describe-change-set \\\n  --stack-name vpc-producao \\\n  --change-set-name adicionar-subnet-privada\n\n# Aplicar Change Set\naws cloudformation execute-change-set \\\n  --stack-name vpc-producao \\\n  --change-set-name adicionar-subnet-privada\n\n# Detectar drift (desvio manual)\naws cloudformation detect-stack-drift \\\n  --stack-name vpc-producao</div><div class='warning-box'>Sempre use Change Sets em producao antes de aplicar mudancas. Isso permite revisar exatamente o que sera criado, modificado ou deletado antes da execucao. Equivale ao terraform plan.</div><div class='info-box'><strong>Comparacao Azure:</strong> Templates CloudFormation equivalem a ARM Templates. Stacks equivalem a Resource Groups com deployments. Change Sets equivalem ao what-if do Azure (az deployment group what-if). Drift detection equivale ao what-if comparando estado atual vs template. Outputs com Export equivalem a output variables em ARM Templates que podem ser referenciados por outros deployments.</div>"
+        },
+        {
+          "title": "CloudFormation - Funcoes Intrinsecas e Recursos Avancados",
+          "content": "<p>As funcoes intrinsecas do CloudFormation permitem criar templates dinamicos e flexiveis. Sao essenciais para construir infraestrutura reutilizavel.</p><h4>Funcoes Mais Usadas</h4><div class='code-block'><div class='code-header'><span>yaml</span></div># Ref - Referencia um parametro ou recurso\nVpcId: !Ref MinhaVPC\n# Retorna o ID do recurso MinhaVPC\n\n# Fn::Sub - Substituicao de string (interpolacao)\nName: !Sub 'app-${Ambiente}-${AWS::Region}'\n# Resultado: app-producao-sa-east-1\n\n# Fn::Join - Concatena strings com delimitador\nEndpoint: !Join\n  - ''\n  - - 'https://'\n    - !Ref DomainName\n    - '/api/v1'\n\n# Fn::Select + Fn::GetAZs - Seleciona AZ\nAvailabilityZone: !Select [0, !GetAZs '']\n\n# Fn::If - Condicional\nInstanceType: !If [IsProducao, 'r6g.xlarge', 't3.medium']\n\n# Fn::ImportValue - Importa output de outra stack\nVpcId: !ImportValue producao-VpcId\n\n# Fn::Split - Divide string em lista\n# Fn::Base64 - Codifica em Base64 (user data)\nUserData:\n  Fn::Base64: !Sub |\n    #!/bin/bash\n    yum update -y\n    yum install -y httpd\n    echo \"Servidor ${Ambiente}\" > /var/www/html/index.html\n    systemctl start httpd\n\n# Fn::FindInMap - Busca valor em Mapping\nImageId: !FindInMap [RegionConfig, !Ref 'AWS::Region', AMI]\n\n# Fn::Cidr - Gera blocos CIDR\nSubnets: !Cidr [!Ref VpcCIDR, 6, 8]</div><h4>Pseudo Parameters</h4><p>O CloudFormation oferece pseudo parameters que sao preenchidos automaticamente:</p><ul><li><strong>AWS::AccountId</strong>: ID da conta AWS</li><li><strong>AWS::Region</strong>: Regiao onde a stack esta sendo criada</li><li><strong>AWS::StackName</strong>: Nome da stack</li><li><strong>AWS::StackId</strong>: ARN da stack</li><li><strong>AWS::NoValue</strong>: Remove a propriedade (util com condicionais)</li></ul><h4>Nested Stacks e Cross-Stack References</h4><p>Para templates complexos, voce pode dividir em stacks menores:</p><ul><li><strong>Nested Stacks</strong>: Uma stack pai chama templates filhos via AWS::CloudFormation::Stack. Ideal para componentes reutilizaveis.</li><li><strong>Cross-Stack References</strong>: Stacks independentes que compartilham valores via Export/ImportValue. Ideal para equipes diferentes gerenciando recursos separados.</li></ul><div class='code-block'><div class='code-header'><span>yaml</span></div># Stack pai usando Nested Stack\nResources:\n  VPCStack:\n    Type: AWS::CloudFormation::Stack\n    Properties:\n      TemplateURL: https://s3.amazonaws.com/meus-templates/vpc.yaml\n      Parameters:\n        Ambiente: !Ref Ambiente\n\n  AppStack:\n    Type: AWS::CloudFormation::Stack\n    DependsOn: VPCStack\n    Properties:\n      TemplateURL: https://s3.amazonaws.com/meus-templates/app.yaml\n      Parameters:\n        VpcId: !GetAtt VPCStack.Outputs.VpcId</div><div class='key-point'>Use Fn::Sub em vez de Fn::Join sempre que possivel - e mais legivel e menos propenso a erros. Use !Sub 'arn:aws:s3:::${BucketName}/*' em vez de !Join com multiplos elementos.</div>"
+        },
+        {
+          "title": "AWS CDK - Infraestrutura como Codigo Real",
+          "content": "<p>O AWS CDK (Cloud Development Kit) permite definir infraestrutura usando linguagens de programacao reais. Por baixo dos panos, o CDK gera templates CloudFormation (processo chamado <strong>synthesis</strong>), mas a experiencia de desenvolvimento e drasticamente superior.</p><h4>Conceitos Fundamentais</h4><ul><li><strong>App</strong>: O ponto de entrada. Contem uma ou mais Stacks.</li><li><strong>Stack</strong>: Unidade de deploy. Mapeia 1:1 para uma stack CloudFormation.</li><li><strong>Construct</strong>: Bloco basico de construcao. Existem tres niveis:<ul><li><strong>L1 (Cfn)</strong>: Mapeamento direto 1:1 com recursos CloudFormation. Prefixo Cfn (ex: CfnBucket).</li><li><strong>L2</strong>: Abstraem L1 com defaults inteligentes e metodos utilitarios. O nivel mais usado (ex: Bucket, Function).</li><li><strong>L3 (Patterns)</strong>: Combinam multiplos recursos em padroes comuns (ex: LambdaRestApi cria Lambda + API Gateway).</li></ul></li></ul><div class='code-block'><div class='code-header'><span>bash</span></div># Inicializar projeto CDK com TypeScript\nnpx cdk init app --language typescript\n\n# Estrutura criada:\n# meu-projeto/\n#   bin/meu-projeto.ts      (App entry point)\n#   lib/meu-projeto-stack.ts (Stack definition)\n#   cdk.json                 (CDK config)\n#   package.json\n#   tsconfig.json</div><div class='code-block'><div class='code-header'><span>typescript</span></div>// lib/infraestrutura-stack.ts\nimport * as cdk from 'aws-cdk-lib';\nimport * as ec2 from 'aws-cdk-lib/aws-ec2';\nimport * as rds from 'aws-cdk-lib/aws-rds';\nimport * as s3 from 'aws-cdk-lib/aws-s3';\nimport * as ecs from 'aws-cdk-lib/aws-ecs';\nimport * as ecsPatterns from 'aws-cdk-lib/aws-ecs-patterns';\nimport { Construct } from 'constructs';\n\nexport class InfraestruturaStack extends cdk.Stack {\n  constructor(scope: Construct, id: string, props?: cdk.StackProps) {\n    super(scope, id, props);\n\n    // VPC com defaults inteligentes (L2 construct)\n    const vpc = new ec2.Vpc(this, 'VpcProducao', {\n      maxAzs: 3,\n      natGateways: 1,\n    });\n\n    // Bucket S3 com criptografia e lifecycle (L2)\n    const bucket = new s3.Bucket(this, 'DadosBucket', {\n      versioned: true,\n      encryption: s3.BucketEncryption.S3_MANAGED,\n      lifecycleRules: [{\n        transitions: [{\n          storageClass: s3.StorageClass.INFREQUENT_ACCESS,\n          transitionAfter: cdk.Duration.days(30),\n        }],\n      }],\n      removalPolicy: cdk.RemovalPolicy.RETAIN,\n    });\n\n    // RDS PostgreSQL com Multi-AZ (L2)\n    const database = new rds.DatabaseInstance(this, 'Database', {\n      engine: rds.DatabaseInstanceEngine.postgres({\n        version: rds.PostgresEngineVersion.VER_15,\n      }),\n      instanceType: ec2.InstanceType.of(\n        ec2.InstanceClass.R6G, ec2.InstanceSize.LARGE\n      ),\n      vpc,\n      multiAz: true,\n      allocatedStorage: 100,\n      storageType: rds.StorageType.GP3,\n      credentials: rds.Credentials.fromGeneratedSecret('admin'),\n    });\n\n    // L3 Pattern - App completa com ALB + ECS Fargate\n    const servico = new ecsPatterns.ApplicationLoadBalancedFargateService(\n      this, 'MinhaApp', {\n        vpc,\n        memoryLimitMiB: 512,\n        cpu: 256,\n        desiredCount: 3,\n        taskImageOptions: {\n          image: ecs.ContainerImage.fromRegistry('minha-app:latest'),\n          environment: {\n            DB_HOST: database.dbInstanceEndpointAddress,\n          },\n        },\n      }\n    );\n\n    // CDK cuida automaticamente do Security Group\n    database.connections.allowFrom(servico.service, ec2.Port.tcp(5432));\n  }\n}</div><div class='key-point'>O poder do CDK esta nos constructs L2 e L3: com poucas linhas voce cria uma infraestrutura completa com VPC, ALB, ECS Fargate, RDS e Security Groups configurados automaticamente. O equivalente em CloudFormation puro seria centenas de linhas de YAML.</div><div class='code-block'><div class='code-header'><span>bash</span></div># Comandos essenciais do CDK\ncdk synth        # Gera o template CloudFormation (synthesis)\ncdk diff         # Mostra diferencas entre stack atual e nova\ncdk deploy       # Deploy da stack\ncdk destroy      # Remove a stack\ncdk bootstrap    # Prepara a conta/regiao para uso do CDK (executar uma vez)</div><div class='info-box'><strong>Comparacao Azure:</strong> O CDK equivale ao Bicep em proposito (simplificar IaC nativo), mas e fundamentalmente diferente: Bicep e uma DSL (Domain Specific Language), enquanto CDK usa linguagens de programacao reais como TypeScript e Python. Isso permite loops, condicionais complexas, testes unitarios e reutilizacao via pacotes npm. L3 Patterns nao tem equivalente no Azure.</div>"
+        },
+        {
+          "title": "Terraform na AWS - Provider, State e Recursos",
+          "content": "<p>O Terraform e a ferramenta de IaC multi-cloud mais popular. Se voce ja usa Terraform no Azure, a transicao para AWS envolve principalmente trocar o <strong>provider</strong> e aprender os nomes dos recursos AWS.</p><h4>Configuracao do Provider AWS</h4><div class='code-block'><div class='code-header'><span>hcl</span></div># providers.tf\nterraform {\n  required_version = \">= 1.5.0\"\n\n  required_providers {\n    aws = {\n      source  = \"hashicorp/aws\"\n      version = \"~> 5.0\"\n    }\n  }\n\n  # State remoto no S3 com lock no DynamoDB\n  backend \"s3\" {\n    bucket         = \"minha-empresa-terraform-state\"\n    key            = \"producao/terraform.tfstate\"\n    region         = \"sa-east-1\"\n    encrypt        = true\n    dynamodb_table = \"terraform-locks\"\n  }\n}\n\nprovider \"aws\" {\n  region = var.aws_region\n\n  default_tags {\n    tags = {\n      ManagedBy   = \"terraform\"\n      Environment = var.environment\n      Project     = var.project_name\n    }\n  }\n}</div><h4>Gerenciamento de State</h4><p>O state do Terraform e critico - ele mapeia recursos definidos no codigo com recursos reais na AWS. Na AWS, o padrao e usar <strong>S3 para armazenar o state</strong> e <strong>DynamoDB para locking</strong> (evitar execucoes concorrentes).</p><div class='code-block'><div class='code-header'><span>hcl</span></div># state-bootstrap/main.tf - Criar infraestrutura para o state\n# Executar isso PRIMEIRO com state local\nresource \"aws_s3_bucket\" \"terraform_state\" {\n  bucket = \"minha-empresa-terraform-state\"\n\n  lifecycle {\n    prevent_destroy = true\n  }\n}\n\nresource \"aws_s3_bucket_versioning\" \"terraform_state\" {\n  bucket = aws_s3_bucket.terraform_state.id\n  versioning_configuration {\n    status = \"Enabled\"\n  }\n}\n\nresource \"aws_s3_bucket_server_side_encryption_configuration\" \"terraform_state\" {\n  bucket = aws_s3_bucket.terraform_state.id\n  rule {\n    apply_server_side_encryption_by_default {\n      sse_algorithm = \"aws:kms\"\n    }\n  }\n}\n\nresource \"aws_dynamodb_table\" \"terraform_locks\" {\n  name         = \"terraform-locks\"\n  billing_mode = \"PAY_PER_REQUEST\"\n  hash_key     = \"LockID\"\n\n  attribute {\n    name = \"LockID\"\n    type = \"S\"\n  }\n}</div><h4>Exemplo de Recursos AWS</h4><div class='code-block'><div class='code-header'><span>hcl</span></div># main.tf - Infraestrutura completa\nresource \"aws_vpc\" \"main\" {\n  cidr_block           = \"10.0.0.0/16\"\n  enable_dns_hostnames = true\n  enable_dns_support   = true\n\n  tags = {\n    Name = \"vpc-${var.environment}\"\n  }\n}\n\nresource \"aws_subnet\" \"privada\" {\n  count             = length(var.azs)\n  vpc_id            = aws_vpc.main.id\n  cidr_block        = cidrsubnet(var.vpc_cidr, 8, count.index)\n  availability_zone = var.azs[count.index]\n\n  tags = {\n    Name = \"subnet-privada-${var.azs[count.index]}\"\n  }\n}\n\nresource \"aws_db_instance\" \"postgres\" {\n  identifier           = \"db-${var.environment}\"\n  engine               = \"postgres\"\n  engine_version       = \"15.4\"\n  instance_class       = \"db.r6g.large\"\n  allocated_storage    = 100\n  storage_type         = \"gp3\"\n  multi_az             = var.environment == \"producao\"\n  db_subnet_group_name = aws_db_subnet_group.main.name\n  vpc_security_group_ids = [aws_security_group.db.id]\n  username             = \"admin\"\n  password             = var.db_password\n  skip_final_snapshot  = var.environment != \"producao\"\n}</div><div class='warning-box'>NUNCA armazene o state do Terraform localmente em projetos de equipe. Use S3 + DynamoDB para state remoto com locking. O state contem informacoes sensiveis (senhas, tokens) - habilite criptografia e restrinja acesso ao bucket.</div><div class='info-box'><strong>Comparacao Azure:</strong> No Azure, o state remoto do Terraform usa Azure Blob Storage + Azure Blob Lease para locking. Na AWS, usa S3 + DynamoDB. A sintaxe HCL e identica, apenas os nomes dos providers e recursos mudam: azurerm_virtual_network -> aws_vpc, azurerm_postgresql_server -> aws_db_instance.</div>"
+        },
+        {
+          "title": "Terraform - Modulos e Workspaces",
+          "content": "<p>Modulos e workspaces sao recursos do Terraform para organizar, reutilizar e gerenciar infraestrutura em multiplos ambientes.</p><h4>Modulos</h4><p>Modulos sao containers para multiplos recursos que podem ser reutilizados. Pense neles como funcoes na programacao - recebem inputs (variables), executam logica (resources) e retornam outputs.</p><div class='code-block'><div class='code-header'><span>hcl</span></div># modules/ecs-service/variables.tf\nvariable \"service_name\" {\n  type        = string\n  description = \"Nome do servico ECS\"\n}\n\nvariable \"container_image\" {\n  type        = string\n  description = \"URI da imagem Docker no ECR\"\n}\n\nvariable \"container_port\" {\n  type    = number\n  default = 8080\n}\n\nvariable \"cpu\" {\n  type    = number\n  default = 256\n}\n\nvariable \"memory\" {\n  type    = number\n  default = 512\n}\n\nvariable \"desired_count\" {\n  type    = number\n  default = 2\n}\n\nvariable \"vpc_id\" { type = string }\nvariable \"subnet_ids\" { type = list(string) }</div><div class='code-block'><div class='code-header'><span>hcl</span></div># modules/ecs-service/main.tf\nresource \"aws_ecs_task_definition\" \"this\" {\n  family                   = var.service_name\n  network_mode             = \"awsvpc\"\n  requires_compatibilities = [\"FARGATE\"]\n  cpu                      = var.cpu\n  memory                   = var.memory\n  execution_role_arn       = aws_iam_role.execution.arn\n\n  container_definitions = jsonencode([{\n    name      = var.service_name\n    image     = var.container_image\n    portMappings = [{\n      containerPort = var.container_port\n      protocol      = \"tcp\"\n    }]\n    logConfiguration = {\n      logDriver = \"awslogs\"\n      options = {\n        awslogs-group         = aws_cloudwatch_log_group.this.name\n        awslogs-region        = data.aws_region.current.name\n        awslogs-stream-prefix = var.service_name\n      }\n    }\n  }])\n}\n\nresource \"aws_ecs_service\" \"this\" {\n  name            = var.service_name\n  cluster         = aws_ecs_cluster.this.id\n  task_definition = aws_ecs_task_definition.this.arn\n  desired_count   = var.desired_count\n  launch_type     = \"FARGATE\"\n\n  network_configuration {\n    subnets         = var.subnet_ids\n    security_groups = [aws_security_group.service.id]\n  }\n}</div><div class='code-block'><div class='code-header'><span>hcl</span></div># Usando o modulo no root\nmodule \"api_service\" {\n  source          = \"./modules/ecs-service\"\n  service_name    = \"api\"\n  container_image = \"123456789.dkr.ecr.sa-east-1.amazonaws.com/api:v1.2.3\"\n  container_port  = 8080\n  cpu             = 512\n  memory          = 1024\n  desired_count   = 3\n  vpc_id          = module.vpc.vpc_id\n  subnet_ids      = module.vpc.private_subnet_ids\n}\n\n# Reutilizando para outro servico\nmodule \"worker_service\" {\n  source          = \"./modules/ecs-service\"\n  service_name    = \"worker\"\n  container_image = \"123456789.dkr.ecr.sa-east-1.amazonaws.com/worker:v1.2.3\"\n  cpu             = 1024\n  memory          = 2048\n  desired_count   = 2\n  vpc_id          = module.vpc.vpc_id\n  subnet_ids      = module.vpc.private_subnet_ids\n}\n\n# Usando modulo da Terraform Registry\nmodule \"vpc\" {\n  source  = \"terraform-aws-modules/vpc/aws\"\n  version = \"5.5.0\"\n\n  name = \"vpc-producao\"\n  cidr = \"10.0.0.0/16\"\n  azs  = [\"sa-east-1a\", \"sa-east-1b\", \"sa-east-1c\"]\n\n  private_subnets = [\"10.0.1.0/24\", \"10.0.2.0/24\", \"10.0.3.0/24\"]\n  public_subnets  = [\"10.0.101.0/24\", \"10.0.102.0/24\", \"10.0.103.0/24\"]\n\n  enable_nat_gateway   = true\n  single_nat_gateway   = false\n  enable_dns_hostnames = true\n}</div><h4>Workspaces</h4><p>Workspaces permitem usar o mesmo codigo Terraform para multiplos ambientes, mantendo states separados.</p><div class='code-block'><div class='code-header'><span>bash</span></div># Criar e usar workspaces\nterraform workspace new dev\nterraform workspace new staging\nterraform workspace new producao\n\n# Listar workspaces\nterraform workspace list\n\n# Selecionar workspace\nterraform workspace select producao</div><div class='code-block'><div class='code-header'><span>hcl</span></div># Usando workspace para diferenciar configuracoes\nlocals {\n  env_config = {\n    dev = {\n      instance_type = \"t3.small\"\n      desired_count = 1\n      multi_az      = false\n    }\n    staging = {\n      instance_type = \"t3.medium\"\n      desired_count = 2\n      multi_az      = false\n    }\n    producao = {\n      instance_type = \"r6g.large\"\n      desired_count = 3\n      multi_az      = true\n    }\n  }\n\n  config = local.env_config[terraform.workspace]\n}</div><div class='info-box'><strong>Comparacao Azure:</strong> Modulos Terraform funcionam identicamente na AWS e no Azure - se voce ja cria modulos para azurerm, o conceito e o mesmo para aws. Workspaces tambem sao identicos. A Terraform Registry tem modulos oficiais verificados tanto para AWS (terraform-aws-modules) quanto para Azure (Azure/terraform-azurerm-*).</div>"
+        },
+        {
+          "title": "Comparacao Final e Decisao: CloudFormation vs CDK vs Terraform",
+          "content": "<p>Escolher a ferramenta certa de IaC depende do contexto do time, dos requisitos do projeto e da estrategia multi-cloud da organizacao. Vamos comparar as tres opcoes em diversas dimensoes.</p><h4>Tabela Comparativa</h4><ul><li><strong>Linguagem</strong>: CloudFormation usa YAML/JSON, CDK usa TypeScript/Python/Java/Go/C#, Terraform usa HCL.</li><li><strong>Curva de aprendizado</strong>: CloudFormation e alta (verbose), CDK e media (requer conhecimento da linguagem + AWS), Terraform e media (HCL e simples, mas requer entender state).</li><li><strong>Multi-cloud</strong>: CloudFormation e CDK sao exclusivos AWS. Terraform suporta AWS, Azure, GCP e centenas de outros providers.</li><li><strong>State</strong>: CloudFormation gerencia state automaticamente no servico. CDK tambem (via CloudFormation). Terraform requer gerenciamento explicito do state (S3 + DynamoDB).</li><li><strong>Drift Detection</strong>: CloudFormation tem drift detection nativo. CDK herda do CloudFormation. Terraform detecta drift a cada terraform plan.</li><li><strong>Preview de mudancas</strong>: CloudFormation usa Change Sets. CDK usa cdk diff. Terraform usa terraform plan.</li><li><strong>Rollback</strong>: CloudFormation faz rollback automatico em caso de falha. CDK herda. Terraform nao tem rollback automatico - voce precisa corrigir e aplicar novamente.</li><li><strong>Ecossistema</strong>: CloudFormation tem macros e custom resources. CDK tem constructs L3 e npm packages. Terraform tem modulos na Terraform Registry e providers da comunidade.</li></ul><div class='key-point'>Nao existe uma resposta unica. Muitas empresas usam combinacoes: Terraform para infraestrutura base (VPC, RDS, EKS) e CDK para recursos aplicacionais (Lambda, API Gateway, Step Functions). O importante e padronizar dentro do time.</div><h4>Padroes de Decisao</h4><div class='code-block'><div class='code-header'><span>bash</span></div># Cenario 1: Time 100% AWS, desenvolvedores TypeScript\n# -> CDK (produtividade maxima, constructs L3)\n\n# Cenario 2: Multi-cloud AWS + Azure\n# -> Terraform (mesmo codigo, providers diferentes)\n\n# Cenario 3: Empresa com governanca rigorosa, Service Catalog\n# -> CloudFormation (integracao nativa com Service Catalog, StackSets)\n\n# Cenario 4: Time DevOps vindo do Azure com experiencia Terraform\n# -> Terraform (aproveita expertise existente, troca provider)\n\n# Cenario 5: Startup rapida, infraestrutura simples\n# -> CDK com L3 Patterns (maximo resultado com minimo codigo)</div><h4>Migracao entre Ferramentas</h4><p>Se voce precisa migrar:</p><ul><li><strong>CloudFormation para CDK</strong>: Use <code>cdk migrate</code> para importar stacks existentes como constructs L1.</li><li><strong>CloudFormation para Terraform</strong>: Use <code>cf2tf</code> (ferramenta da comunidade) ou importe recursos com <code>terraform import</code>.</li><li><strong>Terraform para CloudFormation</strong>: Nao ha ferramenta automatica. Recrie os templates e importe recursos nas stacks.</li></ul><div class='warning-box'>Ao migrar entre ferramentas, nunca delete recursos manualmente. Use terraform import ou cdk migrate para trazer recursos existentes para o controle da nova ferramenta. Deletar e recriar causa downtime e perda de dados.</div><div class='info-box'><strong>Comparacao Azure:</strong> No ecossistema Azure, a jornada equivalente seria: ARM Templates (verbose, como CloudFormation) -> Bicep (simplificado, como CDK) -> Terraform (multi-cloud). Se voce domina Terraform no Azure, ja domina 80% do Terraform na AWS - apenas os nomes dos recursos mudam. A decisao CloudFormation vs CDK vs Terraform e analoga a ARM Templates vs Bicep vs Terraform no Azure.</div>"
+        }
+      ],
+      "keyPoints": [
+        "CloudFormation e o IaC nativo da AWS com rollback automatico e drift detection - equivale a ARM Templates do Azure",
+        "O CDK usa linguagens de programacao reais e gera CloudFormation por baixo - constructs L2 e L3 aumentam drasticamente a produtividade",
+        "Terraform e multi-cloud e usa S3 + DynamoDB para state remoto na AWS - se voce ja usa no Azure, a transicao e trocar o provider",
+        "Sempre use Change Sets (CloudFormation), cdk diff (CDK) ou terraform plan (Terraform) para revisar mudancas antes de aplicar em producao",
+        "O state do Terraform contem dados sensiveis - armazene em S3 com criptografia KMS e restrinja acesso com IAM policies"
+      ],
+      "practicalExercises": [
+        "Crie uma VPC completa usando CloudFormation com parametros, mappings e conditions. Use Change Sets para adicionar uma subnet e observe as mudancas propostas antes de aplicar. Execute drift detection apos fazer uma mudanca manual.",
+        "Recrie a mesma VPC usando AWS CDK com TypeScript. Compare a quantidade de codigo e a experiencia de desenvolvimento. Use cdk diff para visualizar mudancas e cdk synth para inspecionar o CloudFormation gerado.",
+        "Implemente a mesma infraestrutura com Terraform. Configure o backend S3 + DynamoDB para state remoto. Crie um modulo reutilizavel para ECS services e use-o para deployar dois servicos diferentes.",
+        "Compare as tres ferramentas criando um RDS PostgreSQL Multi-AZ com cada uma. Documente: linhas de codigo, tempo de desenvolvimento, facilidade de rollback e experiencia de debugging em caso de erro."
+      ]
+    },
+    "quiz": [
+      {
+        "question": "Qual funcao intrinseca do CloudFormation voce usa para interpolar variaveis dentro de uma string?",
+        "options": [
+          "Fn::Join",
+          "Fn::Sub",
+          "Fn::Ref",
+          "Fn::Format"
+        ],
+        "correctIndex": 1,
+        "explanation": "Fn::Sub (ou !Sub) permite interpolacao de variaveis dentro de strings usando a sintaxe ${NomeDaVariavel}. E mais legivel e pratico que Fn::Join para a maioria dos casos. Fn::Join concatena com delimitador, Ref retorna apenas o valor de um recurso/parametro, e Fn::Format nao existe no CloudFormation."
+      },
+      {
+        "question": "No AWS CDK, qual nivel de construct voce usaria para criar um ALB + ECS Fargate + Auto Scaling com poucas linhas de codigo?",
+        "options": [
+          "L1 (CfnService)",
+          "L2 (FargateService)",
+          "L3 (ApplicationLoadBalancedFargateService)",
+          "L0 (Raw CloudFormation)"
+        ],
+        "correctIndex": 2,
+        "explanation": "L3 Patterns como ApplicationLoadBalancedFargateService combinam multiplos recursos AWS em padroes prontos para uso. Com poucas linhas, voce cria ALB, ECS Cluster, Fargate Service, Task Definition, Security Groups e Auto Scaling. L2 requer mais configuracao manual, e L1 e mapeamento direto do CloudFormation."
+      },
+      {
+        "question": "Qual servico a AWS recomenda usar para locking do state do Terraform, evitando execucoes concorrentes?",
+        "options": [
+          "Amazon SQS",
+          "Amazon DynamoDB",
+          "Amazon ElastiCache Redis",
+          "AWS Systems Manager Parameter Store"
+        ],
+        "correctIndex": 1,
+        "explanation": "O DynamoDB e o servico recomendado para locking do state do Terraform na AWS. A tabela de locks usa uma partition key chamada LockID. Quando alguem executa terraform apply, um lock e criado na tabela, impedindo execucoes concorrentes. Isso equivale ao Azure Blob Lease usado no Azure."
+      },
+      {
+        "question": "Voce precisa referir o VPC ID criado em outra stack CloudFormation. Qual combinacao de funcoes voce usa?",
+        "options": [
+          "Fn::Ref na stack que consome e Parameters na stack que exporta",
+          "Export em Outputs na stack que cria e Fn::ImportValue na stack que consome",
+          "Fn::GetAtt em ambas as stacks",
+          "Fn::Sub com o nome da stack"
+        ],
+        "correctIndex": 1,
+        "explanation": "Para compartilhar valores entre stacks CloudFormation independentes, voce usa Export na secao Outputs da stack que cria o recurso (definindo um nome de exportacao unico) e Fn::ImportValue na stack que precisa do valor, referenciando o nome de exportacao. Isso equivale a output variables em ARM Templates."
+      },
+      {
+        "question": "Qual e a principal vantagem do CDK sobre o CloudFormation puro?",
+        "options": [
+          "CDK e multi-cloud e funciona com Azure e GCP",
+          "CDK permite usar linguagens de programacao reais com loops, condicionais e testes unitarios",
+          "CDK nao depende do CloudFormation",
+          "CDK e mais rapido para deploy que o CloudFormation"
+        ],
+        "correctIndex": 1,
+        "explanation": "A principal vantagem do CDK e usar linguagens de programacao reais (TypeScript, Python, etc.) em vez de YAML/JSON. Isso permite loops nativos, condicionais complexas, heranca de classes, composicao, testes unitarios e distribuicao de constructs via package managers (npm, pip). O CDK gera CloudFormation por baixo, entao NAO e multi-cloud e depende do CloudFormation."
+      },
+      {
+        "question": "Como o Terraform detecta drift (mudancas manuais feitas fora do codigo)?",
+        "options": [
+          "Usando um servico dedicado de drift detection",
+          "Comparando o state armazenado com o estado real dos recursos a cada terraform plan",
+          "Nao detecta drift - voce precisa verificar manualmente",
+          "Usando webhooks do CloudTrail"
+        ],
+        "correctIndex": 1,
+        "explanation": "O Terraform detecta drift automaticamente a cada terraform plan. Ele compara o state file (que registra como os recursos deveriam estar) com o estado real dos recursos na AWS via API calls. Qualquer diferenca e reportada no plano de execucao. O CloudFormation tem um recurso separado de drift detection, enquanto no Terraform isso e parte natural do fluxo."
+      },
+      {
+        "question": "Seu time usa Terraform no Azure e agora precisa gerenciar recursos na AWS tambem. Qual a melhor abordagem?",
+        "options": [
+          "Reescrever tudo em CloudFormation para usar o servico nativo da AWS",
+          "Usar o AWS CDK porque e a ferramenta mais moderna",
+          "Adicionar o provider aws ao Terraform existente e reutilizar modulos e padroes ja conhecidos",
+          "Migrar todo o Azure para CloudFormation tambem"
+        ],
+        "correctIndex": 2,
+        "explanation": "Se o time ja tem expertise em Terraform no Azure, a melhor abordagem e adicionar o provider aws ao Terraform. A linguagem HCL, os conceitos de state, modulos e workspaces sao identicos - apenas os nomes dos recursos mudam. Isso maximiza o reuso de conhecimento e permite gerenciar ambas as nuvens com a mesma ferramenta."
+      },
+      {
+        "question": "O que acontece quando um deploy do CloudFormation falha no meio da execucao?",
+        "options": [
+          "Os recursos criados com sucesso permanecem e os que falharam sao ignorados",
+          "O CloudFormation faz rollback automatico, revertendo todos os recursos ao estado anterior",
+          "O CloudFormation pausa e espera intervencao manual",
+          "A stack e deletada completamente"
+        ],
+        "correctIndex": 1,
+        "explanation": "Por padrao, o CloudFormation faz rollback automatico quando um deploy falha. Todos os recursos sao revertidos ao estado anterior a tentativa de deploy. Isso e uma vantagem sobre o Terraform, que nao tem rollback automatico - se falhar no meio, voce fica com um estado parcialmente aplicado que precisa ser corrigido manualmente."
+      },
+      {
+        "question": "Qual comando do CDK voce executa para preparar uma conta e regiao AWS antes de fazer o primeiro deploy?",
+        "options": [
+          "cdk init",
+          "cdk synth",
+          "cdk bootstrap",
+          "cdk deploy --first-run"
+        ],
+        "correctIndex": 2,
+        "explanation": "O cdk bootstrap prepara a conta e regiao AWS para uso do CDK, criando recursos necessarios como um bucket S3 para armazenar assets e uma IAM role para deploy. Deve ser executado uma vez por conta/regiao. O cdk init cria um novo projeto, cdk synth gera o template CloudFormation, e --first-run nao existe."
+      },
+      {
+        "question": "Qual e a equivalencia correta entre ferramentas AWS e Azure para IaC?",
+        "options": [
+          "CloudFormation = Bicep, CDK = ARM Templates, Terraform = Azure CLI",
+          "CloudFormation = ARM Templates, CDK = Bicep, Terraform = Terraform",
+          "CloudFormation = Terraform, CDK = ARM Templates, Terraform = Bicep",
+          "CloudFormation = Azure Policy, CDK = Azure CLI, Terraform = ARM Templates"
+        ],
+        "correctIndex": 1,
+        "explanation": "A equivalencia correta e: CloudFormation = ARM Templates (ambos sao verbose e declarativos no formato nativo da nuvem), CDK = Bicep (ambos simplificam o formato nativo - CDK com linguagens de programacao, Bicep com DSL), e Terraform funciona identicamente em ambas as plataformas, sendo multi-cloud."
+      }
+    ]
+  }
+}

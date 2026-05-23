@@ -1,0 +1,124 @@
+{
+  "title": "Oracle Cloud Financials - Do EBS ao Cloud",
+  "description": "Roadmap completo para migrar do Oracle EBS para Oracle Cloud Financials (Fusion), com foco nos modulos financeiros",
+  "categories": [
+    {
+      "name": "Fundamentos Cloud",
+      "icon": "foundation",
+      "modules": [1, 2, 3]
+    },
+    {
+      "name": "Modulos Core Financials",
+      "icon": "finance",
+      "modules": [4, 5, 6]
+    },
+    {
+      "name": "Modulos Complementares",
+      "icon": "modules",
+      "modules": [7, 8, 9]
+    },
+    {
+      "name": "Avancado & Migracao",
+      "icon": "advanced",
+      "modules": [10, 11, 12]
+    }
+  ],
+  "modules": [
+    {
+      "id": 1,
+      "title": "Fundamentos Oracle Cloud Infrastructure (OCI)",
+      "description": "Console OCI, IAM, compartments, regioes, conceitos base de infraestrutura Oracle Cloud",
+      "estimatedTime": "3h",
+      "prerequisites": [],
+      "ebsEquivalent": "Oracle EBS System Administration basico"
+    },
+    {
+      "id": 2,
+      "title": "Oracle Cloud ERP - Visao Geral e Navegacao",
+      "description": "Arquitetura Fusion Cloud ERP, navegacao, setup, business units, legal entities, chart of accounts",
+      "estimatedTime": "4h",
+      "prerequisites": [1],
+      "ebsEquivalent": "EBS Navigator, System Setup, Operating Units"
+    },
+    {
+      "id": 3,
+      "title": "Estrutura Organizacional e Setup Financeiro",
+      "description": "Legal Entities, Business Units, Ledgers, Chart of Accounts, Calendarios, Moedas",
+      "estimatedTime": "5h",
+      "prerequisites": [2],
+      "ebsEquivalent": "EBS Set of Books, Operating Units, Multi-Org"
+    },
+    {
+      "id": 4,
+      "title": "General Ledger (GL)",
+      "description": "Plano de contas, diarios, periodos contabeis, alocacoes, revalorizacao, consolidacao e relatorios GL",
+      "estimatedTime": "5h",
+      "prerequisites": [3],
+      "ebsEquivalent": "EBS General Ledger"
+    },
+    {
+      "id": 5,
+      "title": "Accounts Payable (AP)",
+      "description": "Fornecedores, faturas, pagamentos, aprovacoes, holds, payment process requests",
+      "estimatedTime": "5h",
+      "prerequisites": [3],
+      "ebsEquivalent": "EBS Accounts Payable"
+    },
+    {
+      "id": 6,
+      "title": "Accounts Receivable (AR)",
+      "description": "Clientes, faturas, recebimentos, credito, dunning, revenue recognition",
+      "estimatedTime": "5h",
+      "prerequisites": [3],
+      "ebsEquivalent": "EBS Accounts Receivable"
+    },
+    {
+      "id": 7,
+      "title": "Fixed Assets (FA)",
+      "description": "Cadastro de ativos, depreciacao, transferencias, baixas, revalorizacao, integracao contabil",
+      "estimatedTime": "4h",
+      "prerequisites": [4],
+      "ebsEquivalent": "EBS Fixed Assets"
+    },
+    {
+      "id": 8,
+      "title": "Cash Management e Conciliacao Bancaria",
+      "description": "Contas bancarias, conciliacao automatica, cash positioning, bank statement processing",
+      "estimatedTime": "4h",
+      "prerequisites": [5, 6],
+      "ebsEquivalent": "EBS Cash Management"
+    },
+    {
+      "id": 9,
+      "title": "Tax, Withholding e Intercompany",
+      "description": "Configuracao de impostos, retencoes, transacoes intercompany, tax rules engine",
+      "estimatedTime": "5h",
+      "prerequisites": [5, 6],
+      "ebsEquivalent": "EBS E-Business Tax, Oracle Intercompany"
+    },
+    {
+      "id": 10,
+      "title": "Subledger Accounting (SLA) e Regras Contabeis",
+      "description": "Subledger Accounting, accounting method builder, journal line rules, mapping sets",
+      "estimatedTime": "5h",
+      "prerequisites": [4, 5, 6],
+      "ebsEquivalent": "EBS Subledger Accounting"
+    },
+    {
+      "id": 11,
+      "title": "Financial Reporting e Analytics",
+      "description": "OTBI, Financial Reporting Studio, Smart View, dashboards, KPIs financeiros, Oracle Analytics",
+      "estimatedTime": "5h",
+      "prerequisites": [4],
+      "ebsEquivalent": "EBS FSG, Discoverer, XML Publisher"
+    },
+    {
+      "id": 12,
+      "title": "Migracao EBS para Cloud e Administracao",
+      "description": "FBDI, data migration, comparacao EBS vs Cloud, scheduled processes, seguranca, roles, audit trail",
+      "estimatedTime": "6h",
+      "prerequisites": [1, 2, 3],
+      "ebsEquivalent": "EBS ADI, Data Loader, Concurrent Programs, FND Security"
+    }
+  ]
+}

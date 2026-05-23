@@ -1,0 +1,494 @@
+{
+  "10": {
+    "id": 10,
+    "title": "Subledger Accounting (SLA) e Regras Contabeis",
+    "description": "Subledger Accounting, accounting method builder, journal line rules, mapping sets",
+    "estimatedTime": "5h",
+    "ebsEquivalent": "EBS Subledger Accounting",
+    "lesson": {
+      "sections": [
+        {
+          "title": "Arquitetura do Subledger Accounting no Oracle Cloud",
+          "content": "<p>O Subledger Accounting (SLA) no Oracle Cloud Financials e o motor contabil responsavel por transformar eventos de negocios dos modulos auxiliares (AP, AR, FA, etc.) em lancamentos contabeis padronizados que alimentam o General Ledger. Essa camada intermediaria garante que todas as transacoes sigam regras contabeis consistentes, independentemente do modulo de origem.</p><p>A arquitetura do SLA no Cloud e composta por camadas bem definidas: <strong>Eventos Contabeis</strong> (Accounting Events) que capturam o fato gerador, <strong>Regras de Linha de Diario</strong> (Journal Line Rules) que definem debito e credito, <strong>Regras de Conta</strong> (Account Rules) que determinam as contas contabeis, e o <strong>Metodo Contabil</strong> (Accounting Method) que agrupa todas essas regras em um conjunto coeso.</p><div class='info-box'><strong>EBS vs Cloud - Arquitetura SLA:</strong> No EBS, o SLA foi introduzido na versao R12 como uma camada separada, e muitas implementacoes ainda conviviam com o modelo legado de contabilizacao direta. No Cloud, o SLA e a UNICA forma de contabilizacao dos subledgers - nao existe mais a opcao de contabilizacao legada. Isso significa que toda empresa que migra para o Cloud DEVE entender e configurar o SLA corretamente. Alem disso, no EBS voce acessava o SLA via Accounting Setup Manager e Accounting Methods Builder separadamente; no Cloud, tudo esta integrado no Setup and Maintenance.</div><p>O fluxo basico funciona assim: quando uma transacao e criada (por exemplo, uma fatura de AP e validada), o sistema gera automaticamente um <strong>Accounting Event</strong>. Quando o processo <strong>Create Accounting</strong> e executado, o SLA processa esse evento aplicando as regras configuradas e gera os lancamentos de subledger (Subledger Journal Entries). Esses lancamentos sao entao transferidos para o General Ledger como journal batches.</p><p>Navegacao no Cloud: <strong>Setup and Maintenance > Financials > Subledger Accounting</strong> para configuracoes, e <strong>General Accounting > Journals > Create Accounting</strong> para execucao do processo.</p>"
+        },
+        {
+          "title": "Metodos Contabeis: Standard Accrual e Cash Basis",
+          "content": "<p>O <strong>Accounting Method</strong> e o componente central do SLA que agrupa todas as regras contabeis aplicaveis a um ledger. O Oracle Cloud oferece metodos contabeis pre-definidos (seeded) e permite a criacao de metodos customizados conforme a necessidade da organizacao.</p><p>Os dois metodos mais utilizados sao:</p><p><strong>1. Standard Accrual (Regime de Competencia):</strong> Reconhece receitas e despesas no momento do fato gerador, independentemente do recebimento ou pagamento. Este e o metodo padrao e mais utilizado no Brasil, alinhado com as normas IFRS e CPC. Por exemplo, uma fatura de fornecedor e reconhecida como despesa quando validada, nao quando paga.</p><p><strong>2. Cash Basis (Regime de Caixa):</strong> Reconhece receitas e despesas apenas quando o dinheiro efetivamente entra ou sai. Embora menos comum no Brasil para fins societarios, e utilizado em alguns cenarios fiscais e gerenciais.</p><div class='info-box'><strong>EBS vs Cloud - Metodos Contabeis:</strong> No EBS, o conceito de Accounting Method existia mas era configurado de forma mais rigida. Voce associava um Subledger Accounting Method a cada ledger via Accounting Setup Manager. No Cloud, o processo e similar, porem a interface e mais intuitiva e integrada ao Functional Setup Manager. Uma diferenca importante: no Cloud, voce pode ter <strong>multiplos Reporting Currencies com metodos contabeis diferentes</strong> no mesmo ledger, algo que era mais limitado no EBS. Alem disso, o Cloud oferece um metodo seeded chamado 'Standard Accrual' que ja vem pre-configurado com regras para todos os subledgers.</div><p>Para configurar o metodo contabil, navegue ate <strong>Setup and Maintenance > Financials > Accounting and Reporting Configuration</strong>. Ao criar ou editar um ledger, voce associa o Subledger Accounting Method desejado. E possivel copiar um metodo seeded e customiza-lo para atender requisitos especificos.</p><div class='warning-box'><strong>Atencao:</strong> Alterar o metodo contabil de um ledger que ja possui transacoes contabilizadas pode gerar inconsistencias. Sempre teste em ambiente de sandbox antes de aplicar mudancas em producao.</div>"
+        },
+        {
+          "title": "Journal Line Rules e Descricoes",
+          "content": "<p>As <strong>Journal Line Rules (JLR)</strong> definem COMO os lancamentos contabeis serao criados a partir dos eventos de negocios. Cada JLR especifica as linhas de debito e credito que serao geradas, incluindo as condicoes para aplicacao de cada linha.</p><p>Uma Journal Line Rule e composta pelos seguintes elementos:</p><p><strong>Journal Line Type:</strong> Define se a linha e de debito ou credito, e o tipo contabil (ex: Liability, Expense, Asset). <strong>Conditions:</strong> Determinam quando a regra se aplica, baseadas em atributos da transacao (ex: tipo de fatura, categoria do ativo). <strong>Account Rule:</strong> Referencia a regra de conta que define qual combinacao contabil sera utilizada. <strong>Description Rule:</strong> Define a descricao que aparecera na linha do diario.</p><div class='code-block'>Exemplo de Journal Line Rule para AP Invoice:<br/>- Line Type: Liability (Credit)<br/>- Condition: Invoice Type = 'Standard'<br/>- Account Rule: AP Liability Account Rule<br/>- Description: 'Fornecedor: ' || Supplier Name || ' - NF: ' || Invoice Number</div><p>As <strong>Description Rules</strong> sao frequentemente subestimadas, mas sao fundamentais para rastreabilidade. Elas permitem concatenar informacoes da transacao original na descricao do lancamento contabil, facilitando auditorias e conciliacoes.</p><div class='info-box'><strong>EBS vs Cloud - Journal Line Rules:</strong> No EBS, as JLRs eram configuradas no Accounting Methods Builder (AMB) com uma interface relativamente complexa. No Cloud, a interface foi redesenhada e ficou mais visual, com drag-and-drop para ordenacao de condicoes. Porem, a logica subjacente e muito similar. Uma diferenca notavel: no Cloud, voce pode utilizar <strong>Supporting References</strong> diretamente nas descricoes e condicoes, algo que no EBS exigia configuracoes adicionais. Alem disso, o Cloud oferece melhor validacao em tempo real das regras, alertando sobre inconsistencias antes da ativacao.</div><p>Navegacao: <strong>Setup and Maintenance > Financials > Subledger Accounting > Manage Journal Line Rules</strong>.</p>"
+        },
+        {
+          "title": "Account Rules e Mapping Sets",
+          "content": "<p>As <strong>Account Rules</strong> determinam QUAIS contas contabeis (combinacoes de segmentos do Chart of Accounts) serao utilizadas nos lancamentos gerados pelo SLA. Existem dois tipos principais de Account Rules:</p><p><strong>1. Value-Based Account Rules:</strong> Utilizam valores fixos ou derivados de atributos da transacao para definir cada segmento da conta contabil. Por exemplo, o segmento de conta natural pode ser fixo '21010101' para contas a pagar, enquanto o segmento de centro de custo e derivado do departamento do requisitante.</p><p><strong>2. Mapping Set-Based Account Rules:</strong> Utilizam <strong>Mapping Sets</strong> para traduzir valores de atributos de origem em segmentos contabeis. Um Mapping Set funciona como uma tabela de-para: dado um valor de entrada (ex: categoria do ativo = 'Veiculos'), retorna o valor do segmento contabil correspondente (ex: conta natural = '12030201').</p><div class='code-block'>Exemplo de Mapping Set para Fixed Assets:<br/>| Categoria do Ativo | Conta Natural (Debito) | Conta Natural (Credito) |<br/>| Veiculos            | 12030201               | 12030210                |<br/>| Moveis              | 12030301               | 12030310                |<br/>| Equipamentos TI     | 12030401               | 12030410                |</div><div class='info-box'><strong>EBS vs Cloud - Account Rules e Mapping Sets:</strong> No EBS, Account Rules e Mapping Sets eram configurados no AMB e tinham limitacoes de performance quando havia muitos registros no mapping set. No Cloud, o mecanismo foi otimizado e suporta mapping sets significativamente maiores sem degradacao de performance. Outra melhoria: no Cloud, voce pode usar <strong>Account Combination Rules</strong> que permitem definir a conta completa em uma unica regra, ao inves de regra por segmento. No EBS, isso era feito segmento por segmento, o que tornava a configuracao mais trabalhosa para charts of accounts com muitos segmentos.</div><p>Navegacao: <strong>Setup and Maintenance > Financials > Subledger Accounting > Manage Account Rules</strong> e <strong>Manage Mapping Sets</strong>.</p><div class='warning-box'><strong>Dica Pratica:</strong> Ao configurar Mapping Sets, sempre inclua uma entrada 'Default' para evitar erros no Create Accounting quando uma combinacao nao mapeada for encontrada. No Cloud, a ausencia de um valor default gera o erro 'SLA_NO_MAPPING_VALUE_FOUND'.</div>"
+        },
+        {
+          "title": "Accounting Method Builder e Supporting References",
+          "content": "<p>O <strong>Accounting Method Builder</strong> e a ferramenta visual do Oracle Cloud que permite criar, editar e gerenciar metodos contabeis customizados. Atraves dele, voce monta a hierarquia completa: Accounting Method > Application Rules > Journal Line Rules > Account Rules.</p><p>O fluxo de criacao de um metodo contabil customizado segue estes passos:</p><p><strong>1.</strong> Copiar um metodo seeded existente (recomendado) ou criar do zero. <strong>2.</strong> Para cada subledger (AP, AR, FA, etc.), definir as Event Classes e Event Types que serao tratados. <strong>3.</strong> Associar Journal Line Rules a cada Event Type. <strong>4.</strong> Dentro de cada JLR, configurar Account Rules e Description Rules. <strong>5.</strong> Ativar o metodo e associa-lo ao ledger.</p><p>Os <strong>Supporting References</strong> sao um recurso poderoso que permite capturar e armazenar informacoes adicionais das transacoes de origem nos lancamentos contabeis. Eles funcionam como campos extras que acompanham o lancamento ate o GL, facilitando analises e relatorios.</p><div class='code-block'>Exemplos de Supporting References uteis:<br/>- Numero da Ordem de Compra (PO Number)<br/>- Nome do Projeto<br/>- Numero do Contrato<br/>- Categoria do Item<br/>- Localizacao do Ativo</div><div class='info-box'><strong>EBS vs Cloud - AMB e Supporting References:</strong> No EBS, o Accounting Methods Builder era uma ferramenta separada (Oracle Accounting Hub) que exigia instalacao e configuracao especificas. No Cloud, essa funcionalidade esta totalmente integrada ao Setup and Maintenance. Os Supporting References no EBS eram limitados e exigiam registro manual via API (XLA_SUBLEDGER_ACCOUNTS_PKG); no Cloud, sao configurados via interface grafica e ha um conjunto muito mais amplo de Supporting References pre-definidos disponiveis. O Cloud tambem permite criar <strong>Custom Sources</strong> baseados em DFFs (Descriptive Flexfields) das transacoes, algo que no EBS exigia customizacao complexa.</div><p>Navegacao: <strong>Setup and Maintenance > Financials > Subledger Accounting > Manage Accounting Methods</strong>. Para Supporting References: <strong>Manage Supporting References</strong>.</p>"
+        },
+        {
+          "title": "Processo Create Accounting",
+          "content": "<p>O processo <strong>Create Accounting</strong> e o motor que efetivamente transforma os eventos contabeis em lancamentos. Ele processa os Accounting Events pendentes, aplica as regras do metodo contabil configurado e gera os Subledger Journal Entries que sao transferidos ao General Ledger.</p><p>O Create Accounting pode ser executado de duas formas:</p><p><strong>1. Draft Mode (Rascunho):</strong> Gera os lancamentos sem transferi-los ao GL. Permite revisar os lancamentos antes da contabilizacao definitiva. Ideal para validacao de novas regras contabeis.</p><p><strong>2. Final Mode:</strong> Gera e transfere os lancamentos ao GL. Os lancamentos ficam disponiveis para posting no General Ledger.</p><div class='code-block'>Parametros do Create Accounting:<br/>- Subledger Application: AP, AR, FA, etc. (ou All)<br/>- Ledger: Selecionar o ledger alvo<br/>- Process Category: All ou categoria especifica<br/>- End Date: Data limite dos eventos a processar<br/>- Accounting Mode: Draft ou Final<br/>- Transfer to GL: Yes ou No<br/>- Post in GL: Yes ou No (se Final + Transfer)<br/>- Report: Summary ou Detail</div><p>Apos a execucao, o sistema gera um <strong>Execution Report</strong> que mostra estatisticas dos eventos processados, lancamentos criados e eventuais erros. Eventos com erro ficam com status 'Error' e podem ser reprocessados apos correcao.</p><div class='info-box'><strong>EBS vs Cloud - Create Accounting:</strong> No EBS, o Create Accounting era executado via Concurrent Program (programa concorrente) com basicamente os mesmos parametros. No Cloud, e executado via <strong>Scheduled Processes</strong> (equivalente aos concurrent programs). A principal diferenca e que no Cloud, o processo e mais performatico devido a otimizacoes de arquitetura e oferece melhor tratamento de erros. No EBS, era comum ter que verificar o log do concurrent request para entender erros; no Cloud, os erros sao exibidos de forma estruturada no Accounting Events dashboard. Alem disso, o Cloud permite agendar o Create Accounting com recorrencia (diario, por exemplo) de forma muito mais simples.</div><p>Navegacao: <strong>General Accounting > Journals > Create Accounting</strong> ou <strong>Scheduled Processes > Create Accounting</strong>.</p>"
+        },
+        {
+          "title": "Diferencas Fundamentais entre SLA no EBS e no Cloud",
+          "content": "<p>Esta secao consolida as principais diferencas entre o Subledger Accounting no EBS e no Oracle Cloud, servindo como referencia rapida para arquitetos funcionais em processo de migracao.</p><div class='info-box'><strong>1. Obrigatoriedade:</strong> No EBS R12, o SLA era a forma padrao mas coexistia com resquicios do modelo antigo em algumas areas. No Cloud, o SLA e a UNICA opcao - toda contabilizacao de subledger passa obrigatoriamente pelo SLA.</div><div class='info-box'><strong>2. Interface de Configuracao:</strong> No EBS, a configuracao era feita no Accounting Setup Manager e Accounting Methods Builder, ferramentas separadas com interfaces distintas. No Cloud, tudo esta consolidado no Functional Setup Manager (Setup and Maintenance), com uma experiencia de usuario mais integrada e moderna.</div><div class='info-box'><strong>3. Predefined Content:</strong> O Cloud oferece um conjunto muito mais rico de regras pre-definidas (seeded). O metodo 'Standard Accrual' ja cobre a maioria dos cenarios padrao, reduzindo significativamente o esforco de configuracao inicial comparado ao EBS.</div><div class='info-box'><strong>4. Custom Sources e Supporting References:</strong> No Cloud, a criacao de fontes customizadas e referencias de suporte e feita via interface grafica, sem necessidade de codigo PL/SQL. No EBS, isso frequentemente exigia desenvolvimento customizado.</div><div class='info-box'><strong>5. Diagnosticos e Troubleshooting:</strong> O Cloud oferece o <strong>Subledger Accounting Dashboard</strong> com visao consolidada de eventos, erros e status de processamento. No EBS, o diagnostico dependia de queries diretas nas tabelas XLA e analise de logs de concurrent programs.</div><p><strong>6. Atualizacoes:</strong> No Cloud, a Oracle atualiza o SLA trimestralmente com novos recursos e correcoes. No EBS, atualizacoes dependiam de patches individuais que a equipe de DBA precisava aplicar manualmente.</p><div class='warning-box'><strong>Ponto de Atencao para Migracao:</strong> Ao migrar do EBS para o Cloud, as regras de SLA customizadas NAO sao migradas automaticamente. Elas precisam ser recriadas manualmente no Cloud. Recomenda-se documentar todas as customizacoes do EBS antes de iniciar o projeto de migracao e avaliar se os metodos seeded do Cloud ja atendem ao requisito, eliminando a necessidade de customizacao.</div>"
+        }
+      ],
+      "keyPoints": [
+        "O SLA no Oracle Cloud e a UNICA forma de contabilizacao dos subledgers - nao existe mais a opcao de contabilizacao legada como havia no EBS",
+        "O Accounting Method agrupa todas as regras (Journal Line Rules, Account Rules, Mapping Sets) em um conjunto coeso associado ao ledger",
+        "O processo Create Accounting pode ser executado em modo Draft (para validacao) ou Final (para transferencia ao GL), similar ao EBS mas com melhor tratamento de erros",
+        "Supporting References permitem carregar informacoes adicionais das transacoes ate o GL, e no Cloud sao configurados via interface grafica sem necessidade de codigo",
+        "Regras customizadas do EBS NAO sao migradas automaticamente para o Cloud - precisam ser recriadas e testadas manualmente"
+      ],
+      "practicalExercises": [
+        "Exercicio 1: Navegue ate Setup and Maintenance > Subledger Accounting e examine o metodo contabil Standard Accrual. Identifique as Journal Line Rules associadas ao evento 'Invoice Validated' do Accounts Payable. Documente as condicoes e Account Rules de cada linha.",
+        "Exercicio 2: Crie um Mapping Set customizado para Fixed Assets que mapeie 5 categorias de ativos para contas contabeis especificas. Inclua uma entrada default. Teste o mapping set executando Create Accounting em modo Draft para um ativo de cada categoria.",
+        "Exercicio 3: Configure uma Description Rule customizada para faturas de AP que inclua: Nome do Fornecedor, Numero da NF, Data de Vencimento e Valor. Execute Create Accounting em modo Draft e verifique se a descricao aparece corretamente nos lancamentos gerados.",
+        "Exercicio 4: Compare o metodo contabil seeded do Cloud com as regras que voce tinha no EBS (documente pelo menos 5 diferencas). Identifique quais customizacoes do EBS ja estao cobertas pelo metodo seeded do Cloud e quais precisariam ser recriadas."
+      ]
+    },
+    "quiz": [
+      {
+        "question": "Qual e a principal diferenca do SLA entre o EBS R12 e o Oracle Cloud?",
+        "options": [
+          "No Cloud, o SLA e a unica forma de contabilizacao dos subledgers, sem opcao legada",
+          "No Cloud, o SLA foi substituido por um novo motor contabil chamado Fusion Accounting",
+          "No Cloud, o SLA e opcional e pode ser desativado por ledger",
+          "No Cloud, o SLA funciona apenas para o modulo de Accounts Payable"
+        ],
+        "correctIndex": 0,
+        "explanation": "No Oracle Cloud, o Subledger Accounting e a unica forma de contabilizacao dos subledgers. Diferente do EBS R12, onde ainda existiam resquicios do modelo legado em algumas areas, no Cloud toda contabilizacao de subledger passa obrigatoriamente pelo SLA."
+      },
+      {
+        "question": "Quais sao os dois modos de execucao do processo Create Accounting?",
+        "options": [
+          "Online e Batch",
+          "Draft e Final",
+          "Preliminary e Definitive",
+          "Test e Production"
+        ],
+        "correctIndex": 1,
+        "explanation": "O Create Accounting pode ser executado em modo Draft (rascunho, para revisao sem transferencia ao GL) ou Final (gera e transfere os lancamentos ao General Ledger). O modo Draft e ideal para validar novas regras contabeis."
+      },
+      {
+        "question": "O que e um Mapping Set no contexto do Subledger Accounting?",
+        "options": [
+          "Um conjunto de mapeamentos de usuarios para perfis de acesso",
+          "Uma tabela de-para que traduz atributos de transacoes em segmentos contabeis",
+          "Um grupo de ledgers associados a uma mesma business unit",
+          "Uma lista de fornecedores mapeados para contas bancarias"
+        ],
+        "correctIndex": 1,
+        "explanation": "Um Mapping Set funciona como uma tabela de-para: dado um valor de entrada (ex: categoria do ativo = 'Veiculos'), retorna o valor do segmento contabil correspondente (ex: conta natural = '12030201'). E utilizado dentro das Account Rules."
+      },
+      {
+        "question": "No Oracle Cloud, onde sao configuradas as regras do Subledger Accounting?",
+        "options": [
+          "Accounting Setup Manager, como no EBS",
+          "Oracle Enterprise Manager",
+          "Setup and Maintenance > Financials > Subledger Accounting",
+          "General Accounting > Configuration"
+        ],
+        "correctIndex": 2,
+        "explanation": "No Oracle Cloud, todas as configuracoes do SLA estao consolidadas no Functional Setup Manager, acessivel via Setup and Maintenance > Financials > Subledger Accounting. Diferente do EBS, onde havia ferramentas separadas como o Accounting Setup Manager e o AMB."
+      },
+      {
+        "question": "Qual e a funcao dos Supporting References no SLA?",
+        "options": [
+          "Referenciar documentos fiscais anexados as transacoes",
+          "Capturar e armazenar informacoes adicionais das transacoes nos lancamentos contabeis",
+          "Vincular transacoes de subledger a aprovadores responsaveis",
+          "Definir referencias cruzadas entre diferentes ledgers"
+        ],
+        "correctIndex": 1,
+        "explanation": "Supporting References permitem capturar informacoes adicionais das transacoes de origem (como numero da PO, nome do projeto, etc.) e armazena-las nos lancamentos contabeis. Isso facilita analises, relatorios e auditorias no General Ledger."
+      },
+      {
+        "question": "Ao migrar do EBS para o Cloud, o que acontece com as regras customizadas do SLA?",
+        "options": [
+          "Sao migradas automaticamente pela ferramenta de migracao da Oracle",
+          "Precisam ser recriadas manualmente no Cloud, pois nao sao migradas automaticamente",
+          "Sao convertidas automaticamente pelo FBDI",
+          "Permanecem no EBS e sao acessadas via integracao"
+        ],
+        "correctIndex": 1,
+        "explanation": "As regras de SLA customizadas do EBS NAO sao migradas automaticamente para o Cloud. Elas precisam ser recriadas manualmente. Recomenda-se documentar todas as customizacoes do EBS e avaliar se os metodos seeded do Cloud ja atendem ao requisito."
+      },
+      {
+        "question": "Qual tipo de Account Rule utiliza uma tabela de-para para determinar contas contabeis?",
+        "options": [
+          "Value-Based Account Rule",
+          "Segment-Based Account Rule",
+          "Mapping Set-Based Account Rule",
+          "Dynamic Account Rule"
+        ],
+        "correctIndex": 2,
+        "explanation": "As Mapping Set-Based Account Rules utilizam Mapping Sets (tabelas de-para) para traduzir valores de atributos de origem em segmentos contabeis. Por exemplo, traduzir a categoria do ativo em uma conta contabil especifica."
+      },
+      {
+        "question": "No EBS, como eram configurados os Supporting References customizados?",
+        "options": [
+          "Via interface grafica no Forms",
+          "Via API PL/SQL (XLA_SUBLEDGER_ACCOUNTS_PKG) com desenvolvimento customizado",
+          "Via ADI (Application Desktop Integrator)",
+          "Nao era possivel criar Supporting References customizados no EBS"
+        ],
+        "correctIndex": 1,
+        "explanation": "No EBS, Supporting References customizados exigiam registro manual via API PL/SQL (XLA_SUBLEDGER_ACCOUNTS_PKG), o que demandava desenvolvimento customizado. No Cloud, isso e feito via interface grafica, sem necessidade de codigo."
+      },
+      {
+        "question": "Qual e o erro gerado quando um Mapping Set nao possui entrada para um valor encontrado durante o Create Accounting?",
+        "options": [
+          "GL_INVALID_ACCOUNT",
+          "SLA_NO_MAPPING_VALUE_FOUND",
+          "AP_ACCOUNT_NOT_DEFINED",
+          "XLA_MAPPING_ERROR"
+        ],
+        "correctIndex": 1,
+        "explanation": "Quando o Create Accounting encontra um valor que nao esta mapeado no Mapping Set e nao ha entrada default, o erro 'SLA_NO_MAPPING_VALUE_FOUND' e gerado. Por isso e fundamental sempre incluir uma entrada default nos Mapping Sets."
+      },
+      {
+        "question": "No Oracle Cloud, como o Create Accounting e executado, comparado ao EBS?",
+        "options": [
+          "Via REST API exclusivamente",
+          "Via Scheduled Processes, equivalente aos Concurrent Programs do EBS",
+          "Via workflow automatico sem possibilidade de execucao manual",
+          "Via linha de comando no servidor de aplicacao"
+        ],
+        "correctIndex": 1,
+        "explanation": "No Oracle Cloud, o Create Accounting e executado via Scheduled Processes, que e o equivalente aos Concurrent Programs do EBS. A principal diferenca e que no Cloud o processo e mais performatico e oferece melhor tratamento de erros, com dashboard visual para diagnostico."
+      }
+    ]
+  },
+  "11": {
+    "id": 11,
+    "title": "Financial Reporting e Analytics",
+    "description": "OTBI, Financial Reporting Studio, Smart View, dashboards, KPIs financeiros, Oracle Analytics",
+    "estimatedTime": "5h",
+    "ebsEquivalent": "EBS FSG, Discoverer, XML Publisher",
+    "lesson": {
+      "sections": [
+        {
+          "title": "Visao Geral das Ferramentas de Reporting no Oracle Cloud",
+          "content": "<p>O Oracle Cloud Financials oferece um ecossistema robusto e diversificado de ferramentas de relatorios e analytics, significativamente mais moderno que o conjunto disponivel no EBS. Entender qual ferramenta usar em cada cenario e fundamental para o arquiteto funcional.</p><p>As principais ferramentas sao:</p><p><strong>1. OTBI (Oracle Transactional BI):</strong> Relatorios operacionais em tempo real baseados em dados transacionais. <strong>2. Financial Reporting Studio (FRS):</strong> Relatorios financeiros formatados (balancetes, DRE, balancos). <strong>3. Smart View:</strong> Integracao com Excel para analises ad-hoc. <strong>4. Account Monitor / Account Inspector:</strong> Ferramentas de drill-down contabil. <strong>5. Oracle Analytics Cloud (OAC):</strong> Analytics avancado com visualizacoes e machine learning. <strong>6. Infolets:</strong> Dashboards executivos com KPIs financeiros.</p><div class='info-box'><strong>EBS vs Cloud - Ferramentas de Reporting:</strong> No EBS, o ecossistema de relatorios era fragmentado: FSG (Financial Statement Generator) para relatorios financeiros, Discoverer para consultas ad-hoc, XML Publisher (BI Publisher) para relatorios formatados, e ADI para integracao com Excel. No Cloud, essas funcionalidades foram consolidadas e modernizadas. O FSG foi substituido pelo Financial Reporting Studio (muito mais poderoso), o Discoverer foi descontinuado e substituido pelo OTBI, o XML Publisher evoluiu para o BI Publisher integrado, e o ADI foi substituido pelo Smart View. A grande vantagem do Cloud e que todas essas ferramentas compartilham o mesmo modelo de dados e seguranca, eliminando inconsistencias.</div><p>Navegacao principal: <strong>Tools > Reports and Analytics</strong> para acesso centralizado, ou cada ferramenta pode ser acessada por seu menu especifico.</p>"
+        },
+        {
+          "title": "OTBI - Oracle Transactional Business Intelligence",
+          "content": "<p>O <strong>OTBI (Oracle Transactional Business Intelligence)</strong> e a principal ferramenta de relatorios operacionais do Oracle Cloud. Baseado no Oracle BI (OBIEE), ele permite criar relatorios e dashboards diretamente sobre os dados transacionais em tempo real, sem necessidade de extrair dados para um data warehouse.</p><p>Caracteristicas principais do OTBI:</p><p><strong>Subject Areas:</strong> Os dados sao organizados em Subject Areas tematicos (ex: 'Financials - GL Journals Real Time', 'Payables Invoices Real Time'). Cada Subject Area contem dimensoes e metricas pre-definidas que podem ser arrastadas para compor o relatorio.</p><p><strong>Tipos de Visualizacao:</strong> Tabelas, graficos de barras, pizza, linha, mapa de calor, pivot tables, entre outros. Os relatorios podem ser interativos com filtros, prompts e drill-down.</p><div class='code-block'>Exemplo - Criando um relatorio OTBI de faturas AP vencidas:<br/>1. Navigator > Tools > Reports and Analytics<br/>2. New > Analysis<br/>3. Subject Area: 'Payables Invoices - Transactions Real Time'<br/>4. Arrastar: Supplier Name, Invoice Number, Invoice Amount, Due Date<br/>5. Filtro: Due Date &lt; Today AND Payment Status = 'Unpaid'<br/>6. Visualizacao: Table + Bar Chart por aging bucket</div><div class='info-box'><strong>EBS vs Cloud - OTBI vs Discoverer:</strong> O OTBI substituiu o Oracle Discoverer que era amplamente utilizado no EBS. As diferencas sao significativas: o Discoverer era uma ferramenta desktop/web que exigia EUL (End User Layer) configurado pelo DBA e conectava diretamente ao banco de dados. O OTBI e 100% web, ja vem com Subject Areas pre-configurados pela Oracle, e nao requer configuracao de camada de metadados. A curva de aprendizado e menor, porem o OTBI tem uma limitacao: ele so acessa dados atraves dos Subject Areas pre-definidos pela Oracle - voce nao pode criar queries SQL livres como fazia no Discoverer. Para consultas mais complexas, utilize o BI Publisher ou Oracle Analytics Cloud.</div><p><strong>Dica:</strong> Relatorios OTBI podem ser agendados para envio automatico por email e salvos como favoritos no Financial Reporting Center.</p>"
+        },
+        {
+          "title": "Financial Reporting Studio e Financial Reporting Center",
+          "content": "<p>O <strong>Financial Reporting Studio (FRS)</strong> e a ferramenta especializada para criacao de relatorios financeiros formatados, como Balancete de Verificacao, Demonstracao de Resultado (DRE), Balanco Patrimonial e DMPL. Ele e o sucessor direto do FSG (Financial Statement Generator) do EBS.</p><p>O FRS e uma aplicacao desktop (Java) que se conecta ao Oracle Cloud e oferece um ambiente visual para desenhar relatorios financeiros com precisao de layout. Os relatorios criados sao publicados no <strong>Financial Reporting Center</strong>, que e a interface web onde os usuarios finais acessam e executam os relatorios.</p><p><strong>Componentes de um relatorio FRS:</strong></p><p><strong>Grid:</strong> A estrutura tabular que define linhas (contas, segmentos) e colunas (periodos, cenarios). <strong>Cell Functions:</strong> Formulas que calculam valores como variacao percentual, acumulado, etc. <strong>POV (Point of View):</strong> Parametros de execucao como Ledger, Periodo, Moeda. <strong>Formatting:</strong> Formatacao visual incluindo cabecalhos, rodapes, logos da empresa.</p><div class='code-block'>Navegacao para Financial Reporting Center:<br/>General Accounting > Financial Reporting Center<br/><br/>Para instalar o Financial Reporting Studio:<br/>Navigator > Tools > Financial Reporting Studio (download do instalador)</div><div class='info-box'><strong>EBS vs Cloud - FRS vs FSG:</strong> O FSG do EBS era poderoso mas tinha serias limitacoes: interface texto baseada em Forms, dificuldade de formatacao visual, e impossibilidade de criar relatorios multi-ledger facilmente. O FRS do Cloud supera todas essas limitacoes: interface grafica WYSIWYG, suporte nativo a relatorios multi-ledger e multi-moeda, funcoes de drill-down ate o nivel de transacao, e integracao com Smart View. Porem, ha uma diferenca importante: no EBS, o FSG gerava arquivos texto/CSV que podiam ser facilmente manipulados; no Cloud, o FRS gera relatorios HTML/PDF com layout fixo. Para manipulacao de dados, use Smart View. Outra mudanca: Row Orders e Column Sets do FSG nao existem no FRS - a logica de construcao e diferente e mais flexivel.</div><div class='warning-box'><strong>Importante:</strong> O Financial Reporting Studio requer Java Runtime Environment (JRE) instalado na maquina do usuario. Verifique a compatibilidade de versao na documentacao da Oracle antes da instalacao.</div>"
+        },
+        {
+          "title": "Smart View para Excel e Account Monitor/Inspector",
+          "content": "<p>O <strong>Oracle Smart View for Office</strong> e um add-in para Microsoft Excel que permite acessar dados financeiros do Oracle Cloud diretamente na planilha. Ele e o substituto do ADI (Application Desktop Integrator) do EBS para fins de consulta e analise, embora o ADI tambem fosse usado para upload de dados (funcao agora coberta pelo FBDI).</p><p><strong>Funcionalidades do Smart View:</strong></p><p><strong>Ad-Hoc Queries:</strong> Selecione dimensoes (segmentos do CoA) e periodos para construir consultas ad-hoc diretamente no Excel. <strong>Financial Reporting:</strong> Abra relatorios do Financial Reporting Studio no Excel para manipulacao. <strong>Planning:</strong> Integracao com Oracle Planning (PBCS) para orcamento. <strong>Drill-Down:</strong> A partir de um saldo no Excel, faca drill-down ate os lancamentos individuais no Cloud.</p><div class='code-block'>Configuracao do Smart View:<br/>1. Baixe o Smart View em: Navigator > Tools > Download Smart View<br/>2. Instale o add-in no Excel<br/>3. No Excel: Smart View > Connections > Add Connection<br/>4. URL: https://[seu-pod].fa.us2.oraclecloud.com/workspace/SmartViewProviders<br/>5. Autentique com suas credenciais do Cloud</div><p>O <strong>Account Monitor</strong> e o <strong>Account Inspector</strong> sao ferramentas nativas do Cloud para analise contabil rapida:</p><p><strong>Account Monitor:</strong> Exibe saldos de contas pre-configuradas em formato de dashboard, com indicadores visuais (verde/vermelho) baseados em limites definidos. Ideal para monitoramento diario de contas criticas.</p><p><strong>Account Inspector:</strong> Ferramenta de drill-down que permite navegar de um saldo contabil ate os lancamentos e transacoes originais. Acessado clicando em qualquer valor no Account Monitor ou em relatorios GL.</p><div class='info-box'><strong>EBS vs Cloud - Smart View vs ADI:</strong> O ADI do EBS era uma ferramenta essencial que combinava upload de dados (journals, budgets) com consulta (Trial Balance). No Cloud, essas funcoes foram separadas: Smart View cuida da consulta e analise, enquanto FBDI cuida do upload de dados. Uma vantagem significativa: o Smart View no Cloud permite drill-down direto do Excel ate a transacao de origem no browser, algo que o ADI nao oferecia. Porem, usuarios acostumados com a simplicidade do ADI podem estranhar a curva de aprendizado do Smart View, que e mais complexo. Account Monitor e Account Inspector nao tinham equivalentes diretos no EBS - eram funcionalidades inexistentes que representam uma grande melhoria.</div>"
+        },
+        {
+          "title": "Oracle Analytics Cloud e Infolets",
+          "content": "<p>O <strong>Oracle Analytics Cloud (OAC)</strong> e a plataforma de analytics avancado da Oracle que pode ser integrada ao Oracle Cloud Financials para analises sofisticadas, visualizacoes interativas e ate modelos preditivos com machine learning.</p><p><strong>Capacidades do OAC para Financials:</strong></p><p><strong>Data Visualization:</strong> Crie dashboards interativos com graficos avancados, mapas geograficos e visualizacoes personalizadas. <strong>Data Flows:</strong> Extraia, transforme e combine dados de multiplas fontes (Cloud ERP, data warehouse, arquivos). <strong>Machine Learning:</strong> Modelos preditivos para previsao de fluxo de caixa, deteccao de anomalias em lancamentos, analise de tendencias. <strong>Natural Language:</strong> Consultas em linguagem natural (ex: 'qual foi a receita do ultimo trimestre por business unit?').</p><p>Os <strong>Infolets</strong> sao dashboards resumidos exibidos na pagina inicial do Oracle Cloud (Spring Board). Cada modulo financeiro possui infolets pre-definidos que mostram KPIs relevantes em formato visual compacto.</p><div class='code-block'>Infolets financeiros pre-definidos:<br/>- GL: Period Close Status, Journal Approval Status, Unposted Journals<br/>- AP: Invoices Requiring Attention, Payment Due Soon, Holds Summary<br/>- AR: Outstanding Receivables, Aging Summary, Collection Effectiveness<br/>- FA: Assets Pending Retirement, Depreciation Status</div><div class='info-box'><strong>EBS vs Cloud - Analytics:</strong> No EBS, analytics avancado dependia de ferramentas externas como Oracle Discoverer (descontinuado), OBIEE (Oracle BI Enterprise Edition) ou ferramentas de terceiros (Tableau, Power BI), todas exigindo extracoes ETL complexas. No Cloud, o OAC oferece integracao nativa com dados do ERP sem necessidade de ETL - ele pode acessar diretamente os Subject Areas do Cloud. Os Infolets sao uma inovacao do Cloud sem equivalente no EBS; no EBS, dashboards similares exigiam customizacao no Oracle Portal ou ferramentas externas. A vantagem e enorme para empresas que precisam de visibilidade executiva imediata apos a migracao.</div><p>Navegacao: Infolets aparecem automaticamente na homepage. Para OAC: <strong>Navigator > Oracle Analytics Cloud</strong> (requer licenciamento separado).</p><div class='warning-box'><strong>Nota sobre Licenciamento:</strong> O Oracle Analytics Cloud e um servico separado com licenciamento proprio. OTBI e Infolets estao inclusos na licenca do Cloud ERP, mas o OAC requer contratacao adicional.</div>"
+        },
+        {
+          "title": "Criando Relatorios Customizados",
+          "content": "<p>Criar relatorios customizados no Oracle Cloud envolve escolher a ferramenta correta para cada necessidade e seguir as melhores praticas de design. Aqui esta um guia pratico para as situacoes mais comuns:</p><p><strong>Cenario 1 - Relatorio operacional ad-hoc:</strong> Use OTBI. Ideal para consultas como 'todas as faturas acima de R$ 50.000 criadas este mes' ou 'fornecedores com maior volume de pagamentos'. Rapido de criar, nao requer instalacao de software.</p><p><strong>Cenario 2 - Relatorio financeiro formal:</strong> Use Financial Reporting Studio. Ideal para Balancete de Verificacao, DRE, Balanco Patrimonial. Oferece controle preciso de layout e formatacao para impressao.</p><p><strong>Cenario 3 - Relatorio com layout especifico/impressao:</strong> Use BI Publisher. Ideal para boletos, notas fiscais, relatorios regulatorios com layout pre-definido. Aceita templates RTF, Excel e PDF.</p><p><strong>Cenario 4 - Analise de dados no Excel:</strong> Use Smart View. Ideal para analises que envolvem formulas Excel, comparacoes complexas e manipulacao de grandes volumes de dados.</p><div class='code-block'>Melhores praticas para relatorios customizados:<br/>1. Sempre comece verificando se existe um relatorio seeded que atenda<br/>2. Para OTBI, use filtros indexados para performance<br/>3. Para FRS, configure POV para flexibilidade de execucao<br/>4. Para BI Publisher, use data models baseados em Subject Areas (nao SQL direto)<br/>5. Documente todos os relatorios customizados com objetivo, filtros e audiencia<br/>6. Teste com volume de dados representativo antes de publicar</div><div class='info-box'><strong>EBS vs Cloud - Relatorios Customizados:</strong> No EBS, relatorios customizados frequentemente envolviam: criacao de Concurrent Programs em PL/SQL, relatorios XML Publisher com queries SQL diretas ao banco, ou views customizadas para o Discoverer. No Cloud, NENHUMA dessas abordagens e possivel. Voce nao tem acesso direto ao banco de dados, nao pode criar Concurrent Programs com codigo customizado, e nao pode usar SQL livre no OTBI. Todas as customizacoes devem usar as ferramentas e Subject Areas fornecidos pela Oracle. Isso e uma mudanca de paradigma fundamental que impacta significativamente equipes acostumadas com o modelo do EBS. A compensacao e que os Subject Areas do Cloud sao abrangentes e cobrem a maioria dos cenarios de negocio.</div><p>Navegacao para BI Publisher: <strong>Tools > Reports and Analytics > BI Publisher</strong>.</p>"
+        },
+        {
+          "title": "Financial Reporting Center: Organizacao e Distribuicao",
+          "content": "<p>O <strong>Financial Reporting Center (FRC)</strong> e o hub centralizado onde os usuarios finais acessam, executam e gerenciam todos os relatorios financeiros no Oracle Cloud. Ele consolida relatorios do FRS, OTBI e BI Publisher em um unico local organizado.</p><p><strong>Funcionalidades do FRC:</strong></p><p><strong>Workspace:</strong> Os relatorios sao organizados em pastas hierarquicas. O administrador define a estrutura de pastas e as permissoes de acesso. <strong>Favoritos:</strong> Usuarios podem marcar relatorios frequentes como favoritos para acesso rapido. <strong>Scheduling:</strong> Relatorios podem ser agendados para execucao automatica com envio por email. <strong>Bursting:</strong> Distribuicao automatica de relatorios para diferentes destinatarios com parametros diferentes (ex: cada gerente recebe apenas os dados de sua business unit).</p><div class='code-block'>Organizacao recomendada de pastas no FRC:<br/>/Shared/Financials/<br/>  /GL - General Ledger/<br/>    Balancete de Verificacao.xlf<br/>    DRE Mensal.xlf<br/>    Balanco Patrimonial.xlf<br/>  /AP - Contas a Pagar/<br/>    Aging de Fornecedores.xdo<br/>    Relatorio de Pagamentos.xdo<br/>  /AR - Contas a Receber/<br/>    Aging de Clientes.xdo<br/>  /Dashboards/<br/>    KPIs Financeiros.xdo</div><div class='info-box'><strong>EBS vs Cloud - Distribuicao de Relatorios:</strong> No EBS, a distribuicao de relatorios era feita via Concurrent Manager (output do concurrent request), email manual ou integracao com sistemas de GED. O XML Publisher do EBS tinha capacidade de bursting, mas a configuracao era complexa e exigia conhecimento tecnico de XML. No Cloud, o FRC centraliza tudo: agendamento, bursting e distribuicao sao configurados via interface grafica simples. Alem disso, os relatorios no Cloud sao acessiveis de qualquer lugar via browser, enquanto no EBS dependiam de acesso via VPN ou Citrix na maioria das empresas. Uma limitacao do Cloud: nao e possivel salvar output de relatorios no servidor como se fazia com concurrent requests no EBS; os outputs sao temporarios e precisam ser baixados ou enviados por email.</div><p>Navegacao: <strong>General Accounting > Financial Reporting Center</strong>.</p><div class='key-point'><strong>Ponto-chave:</strong> O FRC e o primeiro lugar que a equipe financeira acessa diariamente. Invista tempo na organizacao das pastas e na configuracao de agendamentos automaticos para os relatorios mais utilizados.</div>"
+        }
+      ],
+      "keyPoints": [
+        "O OTBI substituiu o Discoverer do EBS para relatorios operacionais - e 100% web e ja vem com Subject Areas pre-configurados, mas nao permite SQL livre",
+        "O Financial Reporting Studio (FRS) substituiu o FSG do EBS para relatorios financeiros formatados, com interface grafica WYSIWYG e capacidade de drill-down",
+        "Smart View substituiu o ADI para consultas e analises no Excel, com capacidade de drill-down direto do Excel ate a transacao de origem no browser",
+        "Account Monitor e Account Inspector sao inovacoes do Cloud sem equivalente no EBS, permitindo monitoramento e drill-down contabil em tempo real",
+        "No Cloud nao e possivel criar relatorios com SQL direto ou Concurrent Programs customizados - todas as customizacoes devem usar Subject Areas e ferramentas fornecidas pela Oracle"
+      ],
+      "practicalExercises": [
+        "Exercicio 1: Crie um relatorio OTBI que liste todas as faturas de AP com valor superior a R$ 10.000, agrupadas por fornecedor, com grafico de barras mostrando o total por fornecedor. Salve o relatorio no Financial Reporting Center e agende execucao diaria com envio por email.",
+        "Exercicio 2: Instale o Financial Reporting Studio e crie um Balancete de Verificacao com: linhas baseadas em conta natural (segmento), colunas para saldo anterior, debitos, creditos e saldo atual. Configure o POV para permitir selecao de ledger e periodo na execucao.",
+        "Exercicio 3: Configure o Smart View no Excel, conecte ao Oracle Cloud e crie uma analise ad-hoc que compare receitas e despesas dos ultimos 12 meses, com grafico de tendencia. Faca drill-down em um valor especifico e navegue ate o lancamento original no browser.",
+        "Exercicio 4: Personalize os Infolets da homepage para exibir os 5 KPIs mais relevantes para a area financeira da sua empresa. Compare o que voce tinha de dashboards no EBS (se houver) com as opcoes disponiveis nos Infolets do Cloud."
+      ]
+    },
+    "quiz": [
+      {
+        "question": "Qual ferramenta do Oracle Cloud substituiu o Oracle Discoverer do EBS?",
+        "options": [
+          "Financial Reporting Studio",
+          "OTBI (Oracle Transactional Business Intelligence)",
+          "Smart View",
+          "Oracle Analytics Cloud"
+        ],
+        "correctIndex": 1,
+        "explanation": "O OTBI (Oracle Transactional Business Intelligence) substituiu o Oracle Discoverer para consultas e relatorios operacionais ad-hoc. Diferente do Discoverer, o OTBI e 100% web e ja vem com Subject Areas pre-configurados."
+      },
+      {
+        "question": "Qual e a principal limitacao do OTBI em comparacao com o Discoverer do EBS?",
+        "options": [
+          "Nao suporta graficos",
+          "Nao permite SQL livre - so acessa dados atraves de Subject Areas pre-definidos",
+          "Nao pode ser acessado via browser",
+          "Nao suporta filtros dinamicos"
+        ],
+        "correctIndex": 1,
+        "explanation": "O OTBI so pode acessar dados atraves dos Subject Areas pre-definidos pela Oracle. Diferente do Discoverer, que permitia queries SQL livres ao banco de dados, o OTBI nao oferece essa flexibilidade. Para consultas mais complexas, deve-se usar BI Publisher ou Oracle Analytics Cloud."
+      },
+      {
+        "question": "O Financial Reporting Studio (FRS) do Cloud substituiu qual ferramenta do EBS?",
+        "options": [
+          "Oracle Discoverer",
+          "Application Desktop Integrator (ADI)",
+          "Financial Statement Generator (FSG)",
+          "XML Publisher"
+        ],
+        "correctIndex": 2,
+        "explanation": "O Financial Reporting Studio substituiu o FSG (Financial Statement Generator) do EBS para criacao de relatorios financeiros formatados como balancetes, DRE e balancos patrimoniais. O FRS oferece interface grafica WYSIWYG, muito superior a interface texto do FSG."
+      },
+      {
+        "question": "Qual ferramenta do Oracle Cloud permite acessar dados financeiros diretamente no Microsoft Excel?",
+        "options": [
+          "Application Desktop Integrator (ADI)",
+          "Oracle Smart View for Office",
+          "OTBI Excel Plugin",
+          "Financial Reporting Excel Connector"
+        ],
+        "correctIndex": 1,
+        "explanation": "O Oracle Smart View for Office e o add-in para Excel que permite acessar dados financeiros do Oracle Cloud diretamente na planilha. Ele substituiu o ADI do EBS para fins de consulta e analise (o upload de dados agora e feito via FBDI)."
+      },
+      {
+        "question": "O que sao Infolets no Oracle Cloud?",
+        "options": [
+          "Relatorios detalhados gerados pelo BI Publisher",
+          "Dashboards resumidos com KPIs exibidos na pagina inicial do Oracle Cloud",
+          "Templates de email para distribuicao de relatorios",
+          "Filtros customizados para relatorios OTBI"
+        ],
+        "correctIndex": 1,
+        "explanation": "Infolets sao dashboards resumidos exibidos na pagina inicial do Oracle Cloud (Spring Board). Cada modulo financeiro possui infolets pre-definidos que mostram KPIs relevantes em formato visual compacto. Nao existiam no EBS."
+      },
+      {
+        "question": "Qual e a funcao do Account Inspector no Oracle Cloud?",
+        "options": [
+          "Auditar acessos de usuarios as contas contabeis",
+          "Inspecionar a configuracao do Chart of Accounts",
+          "Permitir drill-down de saldos contabeis ate lancamentos e transacoes originais",
+          "Monitorar alteracoes na estrutura de contas"
+        ],
+        "correctIndex": 2,
+        "explanation": "O Account Inspector e uma ferramenta de drill-down que permite navegar de um saldo contabil ate os lancamentos e transacoes originais. E acessado clicando em qualquer valor no Account Monitor ou em relatorios GL. Nao tinha equivalente direto no EBS."
+      },
+      {
+        "question": "Para criar um Balancete de Verificacao formatado no Oracle Cloud, qual ferramenta deve ser utilizada?",
+        "options": [
+          "OTBI",
+          "Financial Reporting Studio (FRS)",
+          "Smart View",
+          "Oracle Analytics Cloud"
+        ],
+        "correctIndex": 1,
+        "explanation": "O Financial Reporting Studio e a ferramenta ideal para relatorios financeiros formatados como balancetes, DRE e balancos patrimoniais. Ele oferece controle preciso de layout e formatacao, com funcoes especificas para relatorios contabeis."
+      },
+      {
+        "question": "No Oracle Cloud, por que nao e possivel criar relatorios com SQL direto como se fazia no EBS?",
+        "options": [
+          "O Oracle Cloud usa um banco de dados diferente que nao suporta SQL",
+          "O acesso direto ao banco de dados nao e disponivel no Cloud SaaS - customizacoes usam Subject Areas",
+          "A Oracle cobra separadamente pelo acesso SQL",
+          "O SQL foi substituido por uma linguagem proprietaria Oracle"
+        ],
+        "correctIndex": 1,
+        "explanation": "No modelo SaaS do Oracle Cloud, os clientes nao tem acesso direto ao banco de dados. Todas as customizacoes de relatorios devem usar as ferramentas e Subject Areas fornecidos pela Oracle. Essa e uma mudanca fundamental de paradigma em relacao ao EBS."
+      },
+      {
+        "question": "Qual e a diferenca entre Smart View e ADI do EBS em termos de funcionalidade?",
+        "options": [
+          "Smart View so funciona com Chrome, ADI funcionava com qualquer browser",
+          "Smart View cuida de consulta/analise e FBDI cuida de upload; no EBS o ADI fazia ambos",
+          "Smart View e mais simples que o ADI",
+          "Nao ha diferenca significativa - Smart View e apenas a versao Cloud do ADI"
+        ],
+        "correctIndex": 1,
+        "explanation": "No Cloud, as funcoes do ADI foram separadas: Smart View cuida de consulta e analise (com drill-down ate a transacao de origem), enquanto o FBDI cuida do upload de dados. No EBS, o ADI fazia ambas as funcoes em uma unica ferramenta."
+      },
+      {
+        "question": "O Oracle Analytics Cloud (OAC) requer qual tipo de licenciamento?",
+        "options": [
+          "Esta incluso na licenca padrao do Oracle Cloud ERP",
+          "E gratuito para todos os clientes Oracle",
+          "Requer licenciamento separado, adicional a licenca do Cloud ERP",
+          "Esta incluso apenas na licenca Enterprise do Cloud ERP"
+        ],
+        "correctIndex": 2,
+        "explanation": "O Oracle Analytics Cloud e um servico separado com licenciamento proprio. OTBI e Infolets estao inclusos na licenca do Cloud ERP, mas o OAC requer contratacao adicional. E importante considerar isso no planejamento de custos do projeto de migracao."
+      }
+    ]
+  },
+  "12": {
+    "id": 12,
+    "title": "Migracao EBS para Cloud e Administracao",
+    "description": "FBDI, data migration, comparacao EBS vs Cloud, scheduled processes, seguranca, roles, audit trail",
+    "estimatedTime": "6h",
+    "ebsEquivalent": "EBS ADI, Data Loader, Concurrent Programs, FND Security",
+    "lesson": {
+      "sections": [
+        {
+          "title": "Estrategias de Migracao: Big Bang vs Phased",
+          "content": "<p>A migracao do Oracle EBS para o Oracle Cloud e um projeto complexo que exige planejamento cuidadoso. A primeira decisao estrategica e escolher entre as abordagens <strong>Big Bang</strong> e <strong>Phased (Faseada)</strong>.</p><p><strong>Big Bang:</strong> Todos os modulos sao migrados simultaneamente em um unico evento de cutover. O EBS e desligado e o Cloud assume todas as operacoes de uma so vez.</p><p><strong>Vantagens:</strong> Periodo de coexistencia menor, sem necessidade de integracoes temporarias entre EBS e Cloud, custo total potencialmente menor. <strong>Desvantagens:</strong> Risco mais alto, janela de cutover critica, equipe precisa dominar todos os modulos simultaneamente, rollback complexo.</p><p><strong>Phased (Faseada):</strong> Os modulos sao migrados em ondas. Por exemplo: Onda 1 (GL, AP, AR), Onda 2 (FA, CM), Onda 3 (Projects, Procurement).</p><p><strong>Vantagens:</strong> Risco distribuido, equipe pode focar em menos modulos por vez, licoes aprendidas na primeira onda melhoram as seguintes. <strong>Desvantagens:</strong> Necessidade de integracoes temporarias entre EBS e Cloud, periodo de coexistencia longo, custo operacional mais alto durante a transicao.</p><div class='info-box'><strong>EBS vs Cloud - Estrategia de Migracao:</strong> Diferente de um upgrade do EBS (ex: 11i para R12), a migracao para o Cloud NAO e um upgrade tecnico - e uma <strong>reimplementacao</strong>. No upgrade do EBS, os dados eram convertidos in-place no mesmo banco de dados. Na migracao para o Cloud, os dados sao extraidos do EBS, transformados e carregados no Cloud via FBDI. Isso significa que TODAS as customizacoes do EBS (Forms, Reports, Interfaces, Extensions - RICE) precisam ser reavaliadas e, na maioria dos casos, redesenhadas usando as ferramentas nativas do Cloud. A Oracle oferece ferramentas como o <strong>Cloud Readiness Assessment</strong> para ajudar a mapear as customizacoes existentes.</div><div class='warning-box'><strong>Recomendacao:</strong> Para empresas com operacoes financeiras complexas no Brasil (multiplas filiais, regime tributario diversificado), a abordagem Phased geralmente e mais segura, com GL, AP e AR na primeira onda. Isso permite validar a estrutura contabil e fiscal antes de migrar modulos mais especializados.</div>"
+        },
+        {
+          "title": "FBDI - File-Based Data Import",
+          "content": "<p>O <strong>FBDI (File-Based Data Import)</strong> e o principal mecanismo de carga de dados no Oracle Cloud. Ele substituiu o ADI, Data Loader e SQL*Loader do EBS como a forma padrao de importar dados em massa, tanto para migracao inicial quanto para cargas recorrentes.</p><p><strong>Como funciona o FBDI:</strong></p><p><strong>1. Template:</strong> A Oracle fornece templates Excel para cada tipo de dado (GL Journals, AP Invoices, AR Invoices, FA Assets, etc.). Cada template possui abas com colunas pre-definidas e regras de validacao.</p><p><strong>2. Preenchimento:</strong> Os dados sao extraidos do EBS (via queries SQL) e mapeados para as colunas do template FBDI. Este e o passo mais trabalhoso e que exige maior conhecimento funcional.</p><p><strong>3. Geracao do arquivo:</strong> O template Excel gera um arquivo CSV compactado (.zip) atraves de uma macro VBA embutida no template.</p><p><strong>4. Upload:</strong> O arquivo .zip e carregado no Oracle Cloud via interface web (UCM - Universal Content Management).</p><p><strong>5. Processamento:</strong> Um Scheduled Process e executado para processar o arquivo e carregar os dados nas tabelas de interface do Cloud.</p><div class='code-block'>Fluxo completo do FBDI:<br/>1. Download do template: Navigator > Tools > Implementation Project > FBDI Templates<br/>   (ou docs.oracle.com > 'File-Based Data Import for Oracle Financials Cloud')<br/>2. Preencha o template com dados extraidos do EBS<br/>3. Clique em 'Generate CSV File' no template (macro)<br/>4. Navigator > Tools > Scheduled Processes > 'Load Interface File for Import'<br/>5. Anexe o arquivo .zip gerado<br/>6. Execute o processo de importacao especifico (ex: 'Import Journals')</div><div class='info-box'><strong>EBS vs Cloud - FBDI vs ADI/SQL*Loader:</strong> No EBS, existiam multiplas formas de carga de dados: ADI para journals e budgets (via Excel), SQL*Loader para cargas tecnicas via arquivo texto, Data Loader para determinados modulos, e APIs PL/SQL para integracoes customizadas. No Cloud, o FBDI unifica tudo em um unico mecanismo padronizado. Vantagens: processo consistente para todos os modulos, validacao embutida nos templates, nao requer acesso ao banco de dados. Desvantagens: menos flexivel que SQL*Loader para cargas muito grandes (acima de 100.000 registros por arquivo), e a macro VBA pode ter problemas de compatibilidade com algumas versoes do Excel. Para volumes muito grandes, a Oracle recomenda dividir em lotes menores.</div>"
+        },
+        {
+          "title": "Migracao de Dados: GL, AP, AR e FA",
+          "content": "<p>A migracao de dados de cada modulo financeiro exige estrategias especificas. Abaixo, o passo a passo detalhado para os quatro modulos core:</p><p><strong>General Ledger (GL):</strong></p><p><strong>1. Chart of Accounts:</strong> Defina a nova estrutura no Cloud (pode ser diferente do EBS). Crie Mapping Sets se os segmentos mudarem. <strong>2. Saldos de Abertura:</strong> Extraia os saldos finais do EBS do ultimo periodo antes do cutover. Carregue via FBDI template 'GL Balance Import'. <strong>3. Validacao:</strong> Compare Trial Balance do EBS com Trial Balance do Cloud para garantir consistencia.</p><p><strong>Accounts Payable (AP):</strong></p><p><strong>1. Fornecedores:</strong> Migre o cadastro via FBDI 'Supplier Import'. Inclua sites, contatos e contas bancarias. <strong>2. Faturas em Aberto:</strong> Migre apenas faturas com saldo pendente via 'Payables Invoice Import'. <strong>3. Pagamentos Pendentes:</strong> Faturas parcialmente pagas devem ser migradas com o saldo remanescente.</p><p><strong>Accounts Receivable (AR):</strong></p><p><strong>1. Clientes:</strong> Migre o cadastro via FBDI 'Customer Import'. Inclua sites, contatos e perfis de credito. <strong>2. Faturas em Aberto:</strong> Migre faturas com saldo pendente via 'AutoInvoice Import'. <strong>3. Notas de Credito:</strong> Migre notas de credito nao aplicadas.</p><p><strong>Fixed Assets (FA):</strong></p><p><strong>1. Categorias e Livros:</strong> Configure no Cloud antes da migracao. <strong>2. Ativos:</strong> Migre via FBDI 'Fixed Assets Import'. Inclua custo original, depreciacao acumulada e vida util restante. <strong>3. Depreciacao:</strong> Calcule a depreciacao acumulada ate a data de cutover no EBS e carregue como valor inicial no Cloud.</p><div class='info-box'><strong>EBS vs Cloud - Estrategia de Migracao de Dados:</strong> No EBS, migracoes entre versoes (ex: 11i para R12) mantinham os dados no mesmo banco, com scripts de upgrade fornecidos pela Oracle. Na migracao para o Cloud, os dados sao efetivamente extraidos, transformados e recarregados. Isso cria a oportunidade (e necessidade) de <strong>limpeza de dados</strong>: fornecedores inativos, clientes duplicados, ativos ja baixados - tudo pode ser limpo durante a migracao. Regra de ouro: migre apenas o minimo necessario para operar. Dados historicos detalhados geralmente ficam acessiveis no EBS legado por um periodo de transicao.</div><div class='warning-box'><strong>Validacao Critica:</strong> Apos cada carga FBDI, execute o processo de reconciliacao: compare totais do EBS (por conta, por moeda, por business unit) com totais do Cloud. Qualquer diferenca deve ser investigada ANTES de prosseguir com o proximo modulo.</div>"
+        },
+        {
+          "title": "Migracao de Saldos e Dados Historicos",
+          "content": "<p>A migracao de <strong>saldos de abertura (opening balances)</strong> e de <strong>dados historicos</strong> sao dois aspectos criticos que exigem decisoes estrategicas cuidadosas.</p><p><strong>Migracao de Saldos de Abertura:</strong></p><p>O processo padrao envolve: <strong>1.</strong> No EBS, fechar contabilmente o ultimo periodo antes do cutover. <strong>2.</strong> Extrair o Trial Balance final do EBS com saldos por combinacao contabil. <strong>3.</strong> Se houver mudanca no Chart of Accounts, aplicar o mapeamento de segmentos. <strong>4.</strong> Carregar os saldos no primeiro periodo do Cloud via FBDI 'GL Balance Import'. <strong>5.</strong> O tipo de saldo deve ser 'Actual' com a categoria 'Opening Balance'. <strong>6.</strong> Validar comparando TB do EBS com TB do Cloud.</p><div class='code-block'>Query SQL para extracao de saldos do EBS:<br/>SELECT gcc.segment1, gcc.segment2, gcc.segment3, gcc.segment4,<br/>       gb.period_net_dr, gb.period_net_cr,<br/>       gb.begin_balance_dr, gb.begin_balance_cr<br/>FROM gl_balances gb, gl_code_combinations gcc<br/>WHERE gb.code_combination_id = gcc.code_combination_id<br/>  AND gb.period_name = '[ULTIMO_PERIODO_EBS]'<br/>  AND gb.actual_flag = 'A'<br/>  AND gb.ledger_id = [SEU_LEDGER_ID]</div><p><strong>Migracao de Dados Historicos:</strong></p><p>Decisoes-chave sobre dados historicos:</p><p><strong>Opcao 1 - Sem historico no Cloud:</strong> Apenas saldos de abertura sao migrados. Historico detalhado fica acessivel no EBS legado (ambiente somente leitura). Esta e a opcao mais comum e recomendada pela Oracle.</p><p><strong>Opcao 2 - Historico resumido:</strong> Migrar saldos mensais dos ultimos 12-24 meses para permitir comparativos no Cloud. Nao inclui detalhe de transacoes.</p><p><strong>Opcao 3 - Historico completo:</strong> Migrar transacoes detalhadas dos ultimos anos. Extremamente trabalhoso e custoso. Raramente justificado.</p><div class='info-box'><strong>EBS vs Cloud - Dados Historicos:</strong> No EBS, ao fazer upgrade de versao, todo o historico era mantido no mesmo banco de dados. Na migracao para o Cloud, isso nao acontece. A pratica mais comum e manter o EBS em modo somente leitura (decommissioned) por 5-7 anos para consultas historicas e atender requisitos legais de retencao de dados. Algumas empresas optam por migrar o historico para um data warehouse ou Oracle Analytics Cloud para ter tudo centralizado, mas o custo-beneficio deve ser avaliado. No Brasil, considere os requisitos fiscais do SPED (Sistema Publico de Escrituracao Digital) ao decidir sobre a retencao de dados historicos.</div>"
+        },
+        {
+          "title": "Scheduled Processes e Administracao",
+          "content": "<p>Os <strong>Scheduled Processes</strong> sao o equivalente Cloud dos <strong>Concurrent Programs</strong> do EBS. Eles sao processos batch que executam tarefas como Create Accounting, Import Journals, Process Payments, Run Depreciation, entre muitos outros.</p><p><strong>Principais diferencas em relacao aos Concurrent Programs do EBS:</strong></p><p><strong>Interface:</strong> No Cloud, o gerenciamento e feito via Navigator > Tools > Scheduled Processes, com interface web moderna. No EBS, era via Concurrent Manager no Forms.</p><p><strong>Agendamento:</strong> O Cloud oferece opcoes de agendamento mais flexiveis: execucao unica, recorrente (diaria, semanal, mensal), ou baseada em eventos. No EBS, o agendamento era feito via Request Groups e Concurrent Manager.</p><p><strong>Monitoramento:</strong> No Cloud, o status e acompanhado em tempo real com filtros por data, status e tipo. No EBS, era feito na tela 'View Requests' do Forms.</p><div class='code-block'>Scheduled Processes mais importantes para Financials:<br/>- Create Accounting (SLA)<br/>- Import Journals (GL)<br/>- Open/Close Period (GL)<br/>- Import Payables Invoices (AP)<br/>- Process Payment Process Request (AP)<br/>- Import AutoInvoice (AR)<br/>- Run Depreciation (FA)<br/>- Auto Reconciliation (CM)<br/>- Load Interface File for Import (FBDI)</div><div class='info-box'><strong>EBS vs Cloud - Scheduled Processes vs Concurrent Programs:</strong> No EBS, era possivel criar Concurrent Programs customizados em PL/SQL, com parametros definidos pelo desenvolvedor. No Cloud, voce NAO pode criar Scheduled Processes customizados com codigo. Os processos disponiveis sao apenas os fornecidos pela Oracle. Para necessidades nao atendidas, a alternativa e usar <strong>Enterprise Scheduler Service (ESS)</strong> com web services ou integracoes via <strong>Oracle Integration Cloud (OIC)</strong>. Outra diferenca: no EBS, o DBA gerenciava Concurrent Managers (filas, prioridades, numero de workers); no Cloud, essa infraestrutura e gerenciada pela Oracle - voce nao tem controle sobre ela. Isso simplifica a administracao mas limita a capacidade de tuning em situacoes de alto volume.</div><p>Navegacao: <strong>Navigator > Tools > Scheduled Processes</strong>.</p>"
+        },
+        {
+          "title": "Seguranca: Roles, Data Access e Segregacao de Funcoes",
+          "content": "<p>O modelo de seguranca do Oracle Cloud e fundamentalmente diferente do EBS e representa uma das maiores mudancas para a equipe de administracao. Ele e baseado em <strong>RBAC (Role-Based Access Control)</strong> com tres camadas: Function Security, Data Security e Segregation of Duties.</p><p><strong>1. Function Security (O que o usuario pode fazer):</strong></p><p>Baseada em <strong>Roles</strong> hierarquicos. A Oracle fornece centenas de roles pre-definidos (seeded) como 'Accounts Payable Manager', 'General Accounting Specialist', 'Financial Analyst'. Cada role agrupa privileges que concedem acesso a funcoes especificas.</p><p><strong>2. Data Security (Quais dados o usuario pode ver):</strong></p><p>Controlada por <strong>Data Access Sets</strong> (para GL) e <strong>Business Unit Access</strong> (para subledgers). Define quais ledgers, business units e organizacoes o usuario pode acessar.</p><p><strong>3. Segregation of Duties (SoD):</strong></p><p>O Cloud possui controles nativos de SoD que alertam quando um usuario recebe roles conflitantes (ex: criar fornecedor E aprovar pagamento). No EBS, isso exigia ferramentas separadas como Oracle GRC ou auditorias manuais.</p><div class='code-block'>Exemplo de configuracao de seguranca:<br/>Usuario: Maria Silva (Analista AP)<br/>- Job Role: Accounts Payable Specialist<br/>- Data Access: Business Unit = 'BR01 - Sao Paulo'<br/>- Restricoes SoD: Nao pode ter role de Payment Manager simultaneamente<br/><br/>Navegacao para gestao de seguranca:<br/>- Roles: Setup and Maintenance > Security > Manage Roles<br/>- Users: Navigator > Tools > Security Console<br/>- Data Access: Setup and Maintenance > Financials > Manage Data Access Sets</div><div class='info-box'><strong>EBS vs Cloud - Modelo de Seguranca:</strong> No EBS, a seguranca era baseada em <strong>Responsibilities</strong> (responsabilidades), <strong>Request Groups</strong>, <strong>Menu Exclusions</strong> e <strong>Profile Options</strong>. No Cloud, Responsibilities foram substituidas por <strong>Roles</strong>, que sao mais granulares e hierarquicos. Request Groups nao existem mais (todos os Scheduled Processes sao controlados via privileges dentro dos roles). Menu Exclusions foram substituidas por configuracao de roles customizados. Profile Options ainda existem no Cloud mas com escopo reduzido - muitas configuracoes que eram Profile Options no EBS agora sao feitas via Functional Setup Manager. A mudanca mais impactante: no EBS, o FND_USER era gerenciado diretamente no banco de dados; no Cloud, a gestao de usuarios e feita via <strong>Oracle Identity Cloud Service (IDCS)</strong> ou <strong>Oracle IAM</strong>, que sao servicos separados de gestao de identidade.</div>"
+        },
+        {
+          "title": "Audit Trail, Compliance e Release Management",
+          "content": "<p>O <strong>Audit Trail</strong> no Oracle Cloud e mais abrangente e automatizado que no EBS, atendendo requisitos de compliance como SOX (Sarbanes-Oxley), LGPD e normas de auditoria contabil.</p><p><strong>Audit Policies:</strong> O Cloud permite configurar politicas de auditoria que rastreiam automaticamente criacoes, alteracoes e exclusoes em registros criticos. As politicas podem ser configuradas por objeto de negocio (ex: auditar todas as alteracoes em fornecedores, todas as aprovacoes de pagamento).</p><p><strong>Audit Reports:</strong> Relatorios de auditoria pre-definidos estao disponiveis em Navigator > Tools > Audit Reports, com filtros por data, usuario, tipo de acao e objeto.</p><p><strong>Transaction History:</strong> Para transacoes financeiras, o Cloud mantem historico completo de versoes, incluindo quem alterou, quando e o que mudou (valores antes e depois).</p><div class='code-block'>Configuracao de Audit Trail:<br/>Navigator > Setup and Maintenance > Security > Manage Audit Policies<br/><br/>Selecione o produto (ex: Oracle Fusion Payables) e ative auditoria para:<br/>- Suppliers: Create, Update, Delete<br/>- Invoices: Create, Update, Approval, Cancellation<br/>- Payments: Create, Void<br/>- Bank Accounts: All changes</div><p><strong>Oracle Cloud Release Management:</strong></p><p>Uma diferenca fundamental entre EBS e Cloud e o modelo de atualizacoes. No Cloud, a Oracle aplica atualizacoes <strong>trimestrais obrigatorias</strong> (quarterly updates) que incluem novos recursos, melhorias e correcoes.</p><div class='info-box'><strong>EBS vs Cloud - Audit e Release Management:</strong> No EBS, o Audit Trail era configurado via AuditTrail Update Tables (FND) e muitas vezes era desativado por impacto de performance. No Cloud, o audit e nativo e otimizado, sem impacto significativo de performance - nao ha motivo para desativa-lo. Sobre atualizacoes: no EBS, patches eram aplicados pela equipe de DBA quando conveniente, e muitas empresas ficavam versoes atrasadas. No Cloud, as atualizacoes trimestrais sao aplicadas pela Oracle em datas pre-definidas, e voce NAO pode recusar. Voce recebe um ambiente de teste (sandbox) semanas antes para validar, mas a atualizacao sera aplicada. Isso significa que customizacoes devem ser feitas de forma 'upgrade-safe' usando extensibility features, nunca alterando objetos seeded. No EBS, era comum modificar Forms e Reports padrao; no Cloud, isso e impossivel e desnecessario - use Application Composer, Page Composer e BIP para customizacoes.</div><div class='warning-box'><strong>Planejamento Critico:</strong> Estabeleca um processo interno de 'Quarterly Readiness' para: 1) Revisar as release notes da Oracle, 2) Testar no sandbox, 3) Identificar impactos em processos customizados, 4) Comunicar mudancas aos usuarios, 5) Atualizar documentacao e treinamentos. Nao subestime esse esforco - ele e recorrente e permanente.</div><div class='key-point'><strong>Ponto-chave:</strong> O modelo Cloud transfere a responsabilidade de infraestrutura e patches para a Oracle, mas cria a responsabilidade de gestao continia de mudancas trimestrais. A equipe interna deve estar preparada para esse novo ritmo.</div>"
+        }
+      ],
+      "keyPoints": [
+        "A migracao do EBS para o Cloud NAO e um upgrade tecnico - e uma reimplementacao completa, onde dados sao extraidos, transformados e recarregados via FBDI",
+        "O FBDI e o mecanismo padrao e unificado de carga de dados no Cloud, substituindo ADI, SQL*Loader e Data Loader do EBS, com templates Excel fornecidos pela Oracle",
+        "Recomenda-se migrar apenas o minimo necessario (saldos de abertura e transacoes em aberto) e manter o EBS legado em modo somente leitura para consultas historicas",
+        "No Cloud, nao e possivel criar Scheduled Processes customizados com codigo PL/SQL - os processos disponiveis sao apenas os fornecidos pela Oracle",
+        "O modelo de seguranca mudou de Responsibilities (EBS) para Roles (Cloud) com RBAC, e atualizacoes trimestrais sao obrigatorias e gerenciadas pela Oracle"
+      ],
+      "practicalExercises": [
+        "Exercicio 1: Baixe o template FBDI de 'GL Journal Import' do site da Oracle. Extraia os saldos do ultimo periodo do seu EBS de teste usando a query SQL fornecida neste modulo. Mapeie os dados para o template, gere o arquivo CSV e carregue no Oracle Cloud. Valide comparando Trial Balances.",
+        "Exercicio 2: Crie um plano de migracao detalhado para sua empresa, definindo: estrategia (Big Bang vs Phased), ordem dos modulos, criterios de limpeza de dados (quais fornecedores/clientes migrar), e timeline estimada. Documente as dependencias entre modulos.",
+        "Exercicio 3: No Security Console do Oracle Cloud, crie um usuario de teste e configure: Job Role de 'Accounts Payable Specialist', Data Access restrito a uma Business Unit especifica, e verifique os alertas de Segregation of Duties. Compare com o processo equivalente de criar FND_USER e atribuir Responsibilities no EBS.",
+        "Exercicio 4: Configure Audit Policies para o modulo de Accounts Payable, ativando auditoria para fornecedores, faturas e pagamentos. Realize operacoes de teste (criar fornecedor, criar fatura) e depois consulte o Audit Report para verificar se as acoes foram registradas corretamente."
+      ]
+    },
+    "quiz": [
+      {
+        "question": "Qual e a principal diferenca entre migrar de versao no EBS e migrar do EBS para o Cloud?",
+        "options": [
+          "No Cloud a migracao e mais rapida pois e automatizada",
+          "A migracao para o Cloud e uma reimplementacao completa, nao um upgrade tecnico in-place",
+          "No Cloud os dados sao mantidos no mesmo banco de dados do EBS",
+          "A migracao para o Cloud nao requer extracao de dados"
+        ],
+        "correctIndex": 1,
+        "explanation": "Diferente de um upgrade do EBS (ex: 11i para R12) onde os dados eram convertidos in-place no mesmo banco, a migracao para o Cloud e uma reimplementacao completa. Os dados sao extraidos, transformados e recarregados via FBDI."
+      },
+      {
+        "question": "O que e o FBDI (File-Based Data Import)?",
+        "options": [
+          "Uma ferramenta de integracao em tempo real entre EBS e Cloud",
+          "O mecanismo padrao de carga de dados via templates Excel no Oracle Cloud",
+          "Um banco de dados intermediario para migracao",
+          "Uma API REST para importacao de dados"
+        ],
+        "correctIndex": 1,
+        "explanation": "O FBDI e o principal mecanismo de carga de dados no Oracle Cloud. Utiliza templates Excel fornecidos pela Oracle, com macros que geram arquivos CSV compactados para upload e processamento no Cloud. Substituiu ADI, SQL*Loader e Data Loader do EBS."
+      },
+      {
+        "question": "Qual e a abordagem recomendada para dados historicos na migracao para o Cloud?",
+        "options": [
+          "Migrar todo o historico de transacoes dos ultimos 10 anos",
+          "Migrar apenas saldos de abertura e manter o EBS legado em modo somente leitura para consultas",
+          "Descartar todo o historico e comecar do zero",
+          "Migrar apenas os dados do ultimo ano fiscal"
+        ],
+        "correctIndex": 1,
+        "explanation": "A pratica mais comum e migrar apenas saldos de abertura e transacoes em aberto, mantendo o EBS em modo somente leitura (decommissioned) por 5-7 anos para consultas historicas e atendimento de requisitos legais."
+      },
+      {
+        "question": "No Oracle Cloud, o que substituiu os Concurrent Programs do EBS?",
+        "options": [
+          "Background Jobs",
+          "Scheduled Processes",
+          "Cloud Tasks",
+          "Batch Processors"
+        ],
+        "correctIndex": 1,
+        "explanation": "Os Scheduled Processes sao o equivalente Cloud dos Concurrent Programs do EBS. A principal diferenca e que no Cloud nao e possivel criar processos customizados com codigo PL/SQL - apenas os processos fornecidos pela Oracle estao disponiveis."
+      },
+      {
+        "question": "O que substituiu as Responsibilities do EBS no modelo de seguranca do Cloud?",
+        "options": [
+          "User Groups",
+          "Security Profiles",
+          "Roles (RBAC - Role-Based Access Control)",
+          "Access Lists"
+        ],
+        "correctIndex": 2,
+        "explanation": "No Cloud, Responsibilities foram substituidas por Roles em um modelo RBAC (Role-Based Access Control). Os roles sao mais granulares e hierarquicos que as responsibilities, com tres camadas: Function Security, Data Security e Segregation of Duties."
+      },
+      {
+        "question": "Com que frequencia a Oracle aplica atualizacoes no Oracle Cloud?",
+        "options": [
+          "Anualmente, como os patches do EBS",
+          "Trimestralmente, de forma obrigatoria e gerenciada pela Oracle",
+          "Mensalmente, opcionalmente aplicadas pelo cliente",
+          "Somente quando o cliente solicita"
+        ],
+        "correctIndex": 1,
+        "explanation": "A Oracle aplica atualizacoes trimestrais obrigatorias (quarterly updates) no Cloud. Diferente do EBS, onde patches eram aplicados pelo DBA quando conveniente, no Cloud as atualizacoes sao automaticas e o cliente NAO pode recusa-las."
+      },
+      {
+        "question": "Qual e o fluxo correto do FBDI para importacao de dados?",
+        "options": [
+          "Upload SQL > Execute Query > Import Data",
+          "Template Excel > Gerar CSV (.zip) > Upload UCM > Scheduled Process de Import",
+          "Conectar ODBC > Selecionar tabelas > Import direto",
+          "Exportar XML do EBS > Upload REST API > Auto-import"
+        ],
+        "correctIndex": 1,
+        "explanation": "O fluxo correto do FBDI e: preencher o template Excel fornecido pela Oracle, gerar o arquivo CSV compactado (.zip) via macro VBA, fazer upload no UCM (Universal Content Management) e executar o Scheduled Process de importacao correspondente."
+      },
+      {
+        "question": "Na estrategia Phased de migracao, qual e a ordem recomendada para modulos financeiros?",
+        "options": [
+          "FA e CM primeiro, depois GL, AP e AR",
+          "GL, AP e AR primeiro, depois FA e CM",
+          "Todos os modulos simultaneamente",
+          "AP e AR primeiro, sem GL"
+        ],
+        "correctIndex": 1,
+        "explanation": "Na abordagem Phased, recomenda-se migrar GL, AP e AR na primeira onda por serem os modulos core financeiros. Isso permite validar a estrutura contabil e fiscal antes de migrar modulos complementares como FA e CM."
+      },
+      {
+        "question": "Por que customizacoes do EBS (Forms, Reports) nao podem ser migradas diretamente para o Cloud?",
+        "options": [
+          "O Cloud usa uma linguagem de programacao diferente",
+          "O Cloud e SaaS e nao permite modificacao de objetos padrao - customizacoes usam ferramentas nativas como Application Composer",
+          "A Oracle cobra separadamente pela migracao de customizacoes",
+          "As customizacoes do EBS sao automaticamente convertidas pela Oracle"
+        ],
+        "correctIndex": 1,
+        "explanation": "O Oracle Cloud e SaaS e nao permite modificacao de objetos padrao. Customizacoes devem ser redesenhadas usando ferramentas nativas do Cloud como Application Composer, Page Composer e BI Publisher, garantindo que sejam 'upgrade-safe' para as atualizacoes trimestrais."
+      },
+      {
+        "question": "Qual ferramenta gerencia usuarios no Oracle Cloud, substituindo o FND_USER do EBS?",
+        "options": [
+          "FND_USER Cloud Edition",
+          "Oracle Identity Cloud Service (IDCS) ou Oracle IAM",
+          "Security Console apenas",
+          "Setup and Maintenance > Users"
+        ],
+        "correctIndex": 1,
+        "explanation": "No Cloud, a gestao de usuarios e feita via Oracle Identity Cloud Service (IDCS) ou Oracle IAM, que sao servicos separados de gestao de identidade. No EBS, o FND_USER era gerenciado diretamente no banco de dados. O Security Console do Cloud e usado para configuracao de roles, mas a identidade do usuario vem do IDCS/IAM."
+      }
+    ]
+  }
+}

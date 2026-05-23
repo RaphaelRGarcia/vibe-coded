@@ -1,0 +1,494 @@
+{
+  "4": {
+    "id": 4,
+    "title": "General Ledger (GL)",
+    "description": "Plano de contas, diarios, periodos contabeis, alocacoes, revalorizacao, consolidacao e relatorios GL",
+    "estimatedTime": "5h",
+    "ebsEquivalent": "EBS General Ledger",
+    "lesson": {
+      "sections": [
+        {
+          "title": "Chart of Accounts no Cloud vs EBS",
+          "content": "<p>O Chart of Accounts (CoA) no Oracle Cloud Financials passou por uma reformulacao significativa em relacao ao EBS. No Cloud, o conceito de <strong>Chart of Accounts Structure</strong> e definido no modulo de configuracao e associado ao <strong>Ledger</strong> atraves de uma estrutura chamada <strong>Account Combination</strong>.</p><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, o Chart of Accounts era configurado como uma <strong>Key Flexfield (Accounting Flexfield)</strong> com segmentos definidos no Application Developer. No Cloud, a estrutura agora e gerenciada atraves de <strong>Value Sets</strong> e <strong>Chart of Accounts Structures</strong> no Setup and Maintenance, com uma interface muito mais intuitiva e sem necessidade de compilacao de flexfields.</div><p>Os segmentos do CoA no Cloud funcionam de forma similar ao EBS, mas com melhorias importantes:</p><ul><li><strong>Segment Labels:</strong> Cada segmento recebe um label obrigatorio (Company, Cost Center, Natural Account, etc.) que define seu papel na estrutura contabil</li><li><strong>Value Sets:</strong> Continuam existindo como no EBS, mas agora suportam <strong>Tree Hierarchies</strong> para rollup de valores, substituindo as Parent/Child relationships do EBS</li><li><strong>Account Hierarchies:</strong> As arvores hierarquicas (Trees) substituem o conceito de Summary Accounts do EBS, oferecendo muito mais flexibilidade</li></ul><div class='code-block'><div class='code-header'><span>Navegacao</span></div>Setup and Maintenance > Financials > Chart of Accounts > Manage Chart of Accounts Structure</div><p>Uma diferenca fundamental e que no Cloud voce pode ter <strong>multiplos Chart of Accounts</strong> em uma mesma instancia, cada um associado a diferentes Ledgers, sem a necessidade de instancias separadas como no EBS.</p><div class='warning-box'><strong>Atencao:</strong> No Cloud, apos a criacao do Ledger e associacao do CoA, a estrutura de segmentos nao pode ser alterada (adicionar/remover segmentos). Planeje cuidadosamente antes da configuracao inicial. Value Sets e valores podem ser adicionados a qualquer momento.</div>"
+        },
+        {
+          "title": "Journal Entry: Manual, Importado e Subledger",
+          "content": "<p>O Oracle Cloud GL suporta tres tipos principais de lancamentos contabeis (journals), cada um com seu fluxo e interface proprios.</p><p><strong>1. Journals Manuais:</strong> Criados diretamente na interface do GL, sao usados para ajustes, reclassificacoes e lancamentos que nao se originam de subledgers. A interface de criacao e muito mais moderna que o EBS, com suporte a <strong>Spreadsheet Entry</strong> via Smart View/ADFdi.</p><div class='code-block'><div class='code-header'><span>Navegacao</span></div>General Accounting > Journals > Create Journal</div><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, journals manuais eram criados via <strong>Enter Journals Form</strong> ou importados via ADI (Application Desktop Integrator). No Cloud, alem da interface web, voce pode usar o <strong>ADFdi (ADF Desktop Integrator)</strong> para entrada via Excel, ou importar via <strong>FBDI (File-Based Data Import)</strong> usando templates CSV. O ADI do EBS nao existe mais no Cloud.</div><p><strong>2. Journals Importados:</strong> Carregados via FBDI ou atraves de interfaces REST API. O arquivo FBDI segue um template padrao Oracle com colunas pre-definidas. O processo de importacao utiliza o <strong>ESS Job (Enterprise Scheduler Service)</strong> chamado 'Import Journals'.</p><p><strong>3. Journals de Subledger:</strong> Gerados automaticamente pelo <strong>Subledger Accounting (SLA)</strong> a partir de eventos contabeis do AP, AR, FA, CM e outros modulos. O processo de <strong>Create Accounting</strong> gera os journals e os transfere para o GL.</p><div class='key-point'>No Cloud, todos os journals de subledger passam obrigatoriamente pelo engine de Subledger Accounting (SLA) antes de chegar ao GL. No EBS, alguns modulos podiam postar diretamente no GL sem passar pelo SLA.</div><p>O processo de <strong>posting</strong> no Cloud funciona de forma similar ao EBS: journals precisam ser aprovados (se workflow estiver habilitado) e depois postados para atualizar os saldos do GL.</p>"
+        },
+        {
+          "title": "Processo de Abertura e Fechamento de Periodos",
+          "content": "<p>O gerenciamento de periodos contabeis no Oracle Cloud GL e realizado atraves do <strong>Manage Accounting Periods</strong>, que controla o status de cada periodo para cada Ledger.</p><div class='code-block'><div class='code-header'><span>Navegacao</span></div>General Accounting > Period Close > Open and Close Periods</div><p>Os status de periodo no Cloud sao similares ao EBS:</p><ul><li><strong>Never Opened:</strong> Periodo nunca foi aberto</li><li><strong>Future Entry:</strong> Permite entrada de journals mas nao posting</li><li><strong>Open:</strong> Permite entrada e posting de journals</li><li><strong>Closed:</strong> Nao permite novos journals, mas pode ser reaberto</li><li><strong>Permanently Closed:</strong> Fechamento irreversivel</li></ul><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, a abertura/fechamento de periodos era feita no <strong>Open/Close Periods Form</strong> dentro do modulo GL, e cada subledger (AP, AR, FA) tinha seu proprio controle de periodos. No Cloud, embora o GL mantenha seu controle, os subledgers agora utilizam o conceito de <strong>Manage Subledger Accounting Periods</strong> separadamente, porem com melhor integracao e visibilidade centralizada.</div><p>O processo de <strong>fechamento contabil mensal</strong> no Cloud segue um fluxo estruturado:</p><ol><li>Garantir que todos os subledgers completaram o <strong>Create Accounting</strong></li><li>Executar <strong>Translation e Revaluation</strong> se aplicavel</li><li>Executar <strong>Allocations</strong> e journals periodicos</li><li>Revisar e postar todos os journals pendentes</li><li>Executar <strong>Trial Balance</strong> e reconciliacoes</li><li>Fechar o periodo no GL</li></ol><div class='warning-box'><strong>Atencao:</strong> Diferente do EBS onde o Close era uma operacao simples, no Cloud a Oracle recomenda o uso do <strong>Close Monitor</strong> (workspace) para acompanhar o progresso do fechamento, garantindo que todas as etapas foram concluidas antes do fechamento do periodo.</div>"
+        },
+        {
+          "title": "Alocacoes e Lancamentos Periodicos",
+          "content": "<p>O Oracle Cloud GL oferece funcionalidades robustas para <strong>alocacoes contabeis</strong> e <strong>lancamentos periodicos (recurring journals)</strong>, essenciais para distribuicao de custos e automatizacao de lancamentos repetitivos.</p><p><strong>Allocations:</strong> O Cloud utiliza o conceito de <strong>Allocation Rules</strong> definidas no Calculation Manager, que e parte do Oracle Hyperion Financial Management integrado ao Cloud. As regras de alocacao permitem:</p><ul><li>Definir pools de origem (contas de custo a serem distribuidas)</li><li>Definir bases de alocacao (criterios de distribuicao como headcount, area, receita)</li><li>Definir offsets (contrapartidas)</li><li>Executar em cascata (alocacoes sequenciais)</li></ul><div class='code-block'><div class='code-header'><span>Navegacao</span></div>General Accounting > Journals > Manage Allocations</div><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, alocacoes eram configuradas via <strong>MassAllocations</strong> e <strong>Recurring Journals</strong> com formulas simples. No Cloud, o <strong>Calculation Manager</strong> oferece uma interface grafica para criacao de regras complexas com logica condicional, loops e calculos multi-passo. E uma evolucao enorme em capacidade comparado ao EBS.</div><p><strong>Recurring Journals:</strong> Journals que se repetem todos os periodos com mesmo padrao (ex: depreciacao de melhorias em imoveis alugados, amortizacoes fixas). No Cloud, sao definidos como <strong>AutoReverse journals</strong> ou journals com <strong>Formula Generation</strong>.</p><p>Os <strong>AutoReverse journals</strong> sao particularmente uteis para accruals: voce cria o lancamento de accrual no final do mes e o sistema automaticamente gera o reversal no inicio do proximo periodo.</p><div class='key-point'>No Cloud, voce pode combinar Allocations com AutoReverse para criar fluxos automatizados de fechamento contabil, reduzindo significativamente o esforco manual comparado ao EBS.</div><p>As alocacoes podem ser executadas em modo <strong>Draft</strong> (para revisao antes da geracao) ou <strong>Final</strong> (geracao direta dos journals), oferecendo maior controle no processo de validacao.</p>"
+        },
+        {
+          "title": "Revalorizacao e Traducao de Moedas",
+          "content": "<p>Para empresas com operacoes multi-moeda, o Oracle Cloud GL oferece processos de <strong>Revaluation</strong> (revalorizacao) e <strong>Translation</strong> (traducao) que sao executados tipicamente no fechamento do periodo.</p><p><strong>Revaluation:</strong> Ajusta os saldos de contas denominadas em moeda estrangeira para a moeda funcional do Ledger, utilizando taxas de cambio atualizadas. O ganho ou perda cambial e registrado em contas especificas configuradas no setup.</p><div class='code-block'><div class='code-header'><span>Navegacao</span></div>General Accounting > Period Close > Revalue Balances</div><p><strong>Translation:</strong> Converte os saldos do Ledger da moeda funcional para uma ou mais moedas de relatorio (reporting currencies). Utiliza diferentes taxas para diferentes tipos de contas (taxa de fechamento para ativos/passivos, taxa media para receitas/despesas, taxa historica para patrimonio).</p><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, o processo de revaluation era executado via <strong>Revaluation concurrent program</strong> e translation via <strong>Translation concurrent program</strong>, ambos acessados pelo menu Period Close. No Cloud, o processo e similar em conceito, porem agora e executado como <strong>ESS Job (Enterprise Scheduler)</strong> e oferece melhor visibilidade de resultados com drill-down integrado nos journals de ajuste gerados.</div><p>Uma melhoria significativa no Cloud e o conceito de <strong>Reporting Currencies</strong> (anteriormente chamado de Secondary Ledgers no contexto de traducao). O Cloud suporta:</p><ul><li><strong>Journal-level reporting currency:</strong> Converte cada journal individualmente (mais preciso, maior volume de dados)</li><li><strong>Balance-level reporting currency:</strong> Converte saldos agregados (mais performatico, menos detalhado)</li><li><strong>Subledger-level reporting currency:</strong> Converte no nivel do subledger antes do GL</li></ul><div class='warning-box'><strong>Atencao:</strong> A escolha entre journal-level e balance-level reporting currency deve ser feita na implementacao, pois impacta diretamente o volume de dados e a capacidade de drill-down. No EBS, essa granularidade nao existia da mesma forma.</div>"
+        },
+        {
+          "title": "Consolidacao e Eliminacoes Intercompany",
+          "content": "<p>O Oracle Cloud GL suporta cenarios de <strong>consolidacao financeira</strong> para grupos empresariais com multiplas entidades legais e ledgers. O processo permite consolidar saldos de varios ledgers em um unico ledger de consolidacao.</p><p>O Cloud oferece duas abordagens para consolidacao:</p><ul><li><strong>Balance Transfer Consolidation:</strong> Transfere saldos entre ledgers usando regras de mapeamento de contas. Funciona para cenarios onde os CoA sao diferentes entre as entidades</li><li><strong>Financial Reporting Consolidation:</strong> Usa o Financial Reporting Studio para consolidar dados na camada de reporting, sem necessidade de transferir saldos fisicamente</li></ul><div class='code-block'><div class='code-header'><span>Navegacao</span></div>General Accounting > Period Close > Transfer Balances to Consolidation</div><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, a consolidacao era feita via <strong>Global Consolidation System (GCS)</strong> ou atraves do <strong>Hyperion Financial Management (HFM)</strong> para cenarios mais complexos. No Cloud, a consolidacao nativa e mais integrada e nao requer um produto separado para cenarios basicos. Para consolidacoes complexas com eliminacoes avancadas, a Oracle ainda recomenda o uso do <strong>Oracle Account Reconciliation Cloud (ARCS)</strong> e <strong>Financial Consolidation and Close Cloud (FCCS)</strong>.</div><p><strong>Intercompany Journals:</strong> O Cloud possui um modulo dedicado de <strong>Intercompany</strong> que gerencia transacoes entre entidades do mesmo grupo. Os journals intercompany sao criados com balanceamento automatico entre as entidades, gerando lancamentos em ambos os ledgers simultaneamente.</p><p>O processo de <strong>eliminacao intercompany</strong> pode ser automatizado: o sistema identifica saldos entre empresas do grupo e gera journals de eliminacao no ledger de consolidacao, garantindo que transacoes internas nao inflacionem os resultados consolidados.</p><div class='key-point'>No Cloud, o modulo Intercompany e separado do GL e oferece workflow de aprovacao proprio, reconciliacao automatica de saldos intercompany e relatorios de aging. Isso e uma grande evolucao em relacao ao EBS, onde intercompany era gerenciado de forma mais manual.</div>"
+        },
+        {
+          "title": "Financial Reporting e Relatorios a partir do GL",
+          "content": "<p>O Oracle Cloud oferece diversas ferramentas para geracao de relatorios financeiros a partir dos dados do General Ledger, substituindo e expandindo as capacidades que existiam no EBS.</p><p><strong>Principais ferramentas de reporting no Cloud:</strong></p><ul><li><strong>Financial Reporting Studio (FRS):</strong> Ferramenta desktop para criacao de relatorios financeiros formatados (Balancete, DRE, Balanco Patrimonial). E o substituto direto do <strong>FSG (Financial Statement Generator)</strong> do EBS</li><li><strong>Smart View:</strong> Add-in para Excel que permite consultar saldos GL diretamente em planilhas, com drill-down ate o journal. Substitui parte das funcionalidades do ADI do EBS</li><li><strong>OTBI (Oracle Transactional Business Intelligence):</strong> Ferramenta de BI integrada para relatorios ad-hoc e dashboards operacionais</li><li><strong>Oracle Analytics Cloud:</strong> Para dashboards executivos e analises avancadas</li></ul><div class='code-block'><div class='code-header'><span>Navegacao</span></div>General Accounting > General Accounting Dashboard > Financial Reports</div><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, o <strong>FSG (Financial Statement Generator)</strong> era a principal ferramenta de relatorio GL, com Reports/Row Sets/Column Sets configurados diretamente no EBS. No Cloud, o FSG foi substituido pelo <strong>Financial Reporting Studio</strong>, que e uma aplicacao separada com interface drag-and-drop, formulas mais poderosas e capacidade de burst (distribuicao automatica de relatorios). O Discoverer do EBS foi descontinuado e substituido pelo OTBI.</div><p>O <strong>General Accounting Dashboard</strong> no Cloud oferece uma visao consolidada do status do GL com indicadores visuais de:</p><ul><li>Journals pendentes de aprovacao ou posting</li><li>Status de fechamento de periodo</li><li>Saldos e variacoes por periodo</li><li>Alertas de reconciliacao</li></ul><div class='warning-box'><strong>Atencao:</strong> O Financial Reporting Studio requer instalacao local (aplicacao Java desktop). Planeje a distribuicao e versao compativel com a release do Cloud. O OTBI, por outro lado, e 100% baseado em browser e nao requer instalacao.</div>"
+        }
+      ],
+      "keyPoints": [
+        "O Chart of Accounts no Cloud usa Tree Hierarchies para rollup, substituindo as Summary Accounts e Parent/Child do EBS",
+        "Todos os journals de subledger passam obrigatoriamente pelo Subledger Accounting (SLA) antes de chegar ao GL no Cloud",
+        "O Calculation Manager substitui as MassAllocations do EBS, oferecendo regras de alocacao muito mais sofisticadas com interface grafica",
+        "Reporting Currencies no Cloud oferecem tres niveis de granularidade (journal, balance, subledger) para traducao de moedas",
+        "O FSG do EBS foi substituido pelo Financial Reporting Studio, e o Discoverer pelo OTBI no Cloud"
+      ],
+      "practicalExercises": [
+        "Configure um Chart of Accounts com 5 segmentos (Company, Cost Center, Natural Account, Intercompany, Future) e crie uma Tree Hierarchy para o segmento Natural Account com rollup para Total Assets, Total Liabilities e Total Equity",
+        "Crie um journal manual de ajuste no GL, importe um journal via FBDI template, e execute o Create Accounting no AP para gerar um journal de subledger. Compare o fluxo dos tres tipos",
+        "Configure uma regra de alocacao no Calculation Manager para distribuir custos do centro de custo 'Shared Services' para os demais centros baseado em percentual fixo. Execute em modo Draft, valide, e depois execute em modo Final",
+        "Execute o processo completo de fechamento mensal: Create Accounting de todos os subledgers, Revaluation, Translation, Allocations, posting de journals pendentes e fechamento do periodo"
+      ]
+    },
+    "quiz": [
+      {
+        "question": "No Oracle Cloud, qual ferramenta substituiu o conceito de Summary Accounts e Parent/Child relationships usados no EBS para rollup do Chart of Accounts?",
+        "options": [
+          "Tree Hierarchies (Account Hierarchies)",
+          "Segment Labels com rollup automatico",
+          "Value Sets com hierarquia aninhada",
+          "Cross-Validation Rules"
+        ],
+        "correctIndex": 0,
+        "explanation": "No Oracle Cloud, as Tree Hierarchies substituem o conceito de Summary Accounts e Parent/Child relationships do EBS. As arvores permitem criar hierarquias multi-nivel para rollup de valores dos segmentos do Chart of Accounts, com flexibilidade muito maior que o modelo do EBS."
+      },
+      {
+        "question": "Qual e a principal diferenca no fluxo de journals de subledger entre o EBS e o Oracle Cloud?",
+        "options": [
+          "No Cloud, subledgers postam diretamente no GL sem intermediarios",
+          "No Cloud, todos os journals de subledger passam obrigatoriamente pelo Subledger Accounting (SLA)",
+          "No Cloud, journals de subledger sao opcionais e podem ser substituidos por journals manuais",
+          "No Cloud, o SLA foi descontinuado e cada modulo tem seu proprio engine contabil"
+        ],
+        "correctIndex": 1,
+        "explanation": "No Oracle Cloud, todos os journals originados de subledgers (AP, AR, FA, etc.) passam obrigatoriamente pelo engine de Subledger Accounting (SLA) antes de serem transferidos para o GL. No EBS, alguns modulos podiam postar diretamente no GL. O SLA garante consistencia nas regras contabeis."
+      },
+      {
+        "question": "No processo de fechamento de periodo no Cloud, qual ferramenta a Oracle recomenda para acompanhar o progresso de todas as etapas?",
+        "options": [
+          "Period Close Checklist",
+          "Close Monitor (Workspace)",
+          "ESS Job Dashboard",
+          "Financial Reporting Studio"
+        ],
+        "correctIndex": 1,
+        "explanation": "A Oracle recomenda o uso do Close Monitor (workspace) para acompanhar o progresso do fechamento contabil no Cloud. Essa ferramenta oferece visibilidade centralizada de todas as etapas necessarias (Create Accounting, Revaluation, Translation, Posting, etc.) antes que o periodo seja fechado."
+      },
+      {
+        "question": "Qual ferramenta do Oracle Cloud substituiu as MassAllocations do EBS para criacao de regras de alocacao contabil?",
+        "options": [
+          "Allocation Builder via OTBI",
+          "Smart View Allocation Templates",
+          "Calculation Manager",
+          "ESS Allocation Scheduler"
+        ],
+        "correctIndex": 2,
+        "explanation": "O Calculation Manager substituiu as MassAllocations do EBS. Ele oferece uma interface grafica para criacao de regras de alocacao complexas, incluindo logica condicional, calculos em cascata e formulas multi-passo, representando uma grande evolucao em capacidade."
+      },
+      {
+        "question": "Sobre Reporting Currencies no Oracle Cloud, qual nivel de granularidade oferece maior precisao mas gera maior volume de dados?",
+        "options": [
+          "Balance-level reporting currency",
+          "Journal-level reporting currency",
+          "Subledger-level reporting currency",
+          "Period-level reporting currency"
+        ],
+        "correctIndex": 1,
+        "explanation": "O journal-level reporting currency converte cada journal individualmente, oferecendo a maior precisao e capacidade de drill-down, porem gerando o maior volume de dados. O balance-level converte apenas saldos agregados (mais performatico) e o subledger-level converte no nivel do subledger antes do GL."
+      },
+      {
+        "question": "No Oracle Cloud, como funciona a importacao de journals em massa, substituindo o ADI do EBS?",
+        "options": [
+          "Atraves do Application Desktop Integrator (ADI) versao Cloud",
+          "Exclusivamente via REST API em formato JSON",
+          "Atraves do FBDI (File-Based Data Import) usando templates CSV",
+          "Atraves do Oracle Data Integrator (ODI) obrigatoriamente"
+        ],
+        "correctIndex": 2,
+        "explanation": "No Oracle Cloud, o ADI do EBS foi descontinuado. A importacao em massa de journals e feita via FBDI (File-Based Data Import) usando templates CSV padrao da Oracle. O arquivo e carregado e processado por um ESS Job chamado 'Import Journals'. REST APIs tambem estao disponiveis como alternativa."
+      },
+      {
+        "question": "Qual afirmacao e VERDADEIRA sobre o Chart of Accounts no Oracle Cloud?",
+        "options": [
+          "A estrutura de segmentos pode ser alterada a qualquer momento apos a criacao do Ledger",
+          "E obrigatorio ter apenas um Chart of Accounts por instancia Cloud",
+          "Apos a criacao do Ledger, segmentos nao podem ser adicionados ou removidos, mas valores podem ser adicionados aos Value Sets",
+          "Os segmentos nao precisam de labels obrigatorios no Cloud"
+        ],
+        "correctIndex": 2,
+        "explanation": "No Oracle Cloud, apos a criacao do Ledger e associacao do CoA, a estrutura de segmentos (numero e tipo de segmentos) nao pode ser alterada. Porem, novos valores podem ser adicionados aos Value Sets a qualquer momento. Cada segmento deve ter um label obrigatorio e multiplos CoA sao permitidos na mesma instancia."
+      },
+      {
+        "question": "No contexto de consolidacao no Oracle Cloud, qual abordagem permite consolidar dados sem transferir saldos fisicamente entre ledgers?",
+        "options": [
+          "Balance Transfer Consolidation",
+          "Financial Reporting Consolidation",
+          "Global Consolidation System (GCS)",
+          "Intercompany Elimination Engine"
+        ],
+        "correctIndex": 1,
+        "explanation": "A Financial Reporting Consolidation usa o Financial Reporting Studio para consolidar dados na camada de reporting, sem necessidade de transferir saldos fisicamente entre ledgers. A Balance Transfer Consolidation, por outro lado, transfere saldos efetivamente entre ledgers usando regras de mapeamento."
+      },
+      {
+        "question": "Qual ferramenta do Oracle Cloud substituiu o FSG (Financial Statement Generator) do EBS para criacao de relatorios financeiros formatados?",
+        "options": [
+          "OTBI (Oracle Transactional Business Intelligence)",
+          "Oracle Analytics Cloud",
+          "Financial Reporting Studio (FRS)",
+          "Smart View para GL"
+        ],
+        "correctIndex": 2,
+        "explanation": "O Financial Reporting Studio (FRS) e o substituto direto do FSG (Financial Statement Generator) do EBS. E uma aplicacao desktop com interface drag-and-drop para criacao de relatorios financeiros formatados como Balancete, DRE e Balanco Patrimonial. O OTBI e para relatorios ad-hoc, nao e substituto do FSG."
+      },
+      {
+        "question": "No Oracle Cloud, o que sao AutoReverse Journals e para que sao utilizados?",
+        "options": [
+          "Journals que revertem automaticamente transacoes com erro de validacao",
+          "Journals criados no final do mes cujo reversal e gerado automaticamente no inicio do proximo periodo, ideal para accruals",
+          "Journals que revertem alocacoes incorretas detectadas pelo sistema",
+          "Journals que desfazem automaticamente o fechamento de periodo quando erros sao encontrados"
+        ],
+        "correctIndex": 1,
+        "explanation": "AutoReverse Journals sao lancamentos criados no final do periodo (tipicamente para accruals/provisoes) onde o sistema gera automaticamente o lancamento de reversal no inicio do proximo periodo. Isso automatiza o processo de estorno de provisoes que no EBS era frequentemente feito manualmente."
+      }
+    ]
+  },
+  "5": {
+    "id": 5,
+    "title": "Accounts Payable (AP)",
+    "description": "Fornecedores, faturas, pagamentos, aprovacoes, holds, payment process requests",
+    "estimatedTime": "5h",
+    "ebsEquivalent": "EBS Accounts Payable",
+    "lesson": {
+      "sections": [
+        {
+          "title": "Cadastro e Gestao de Fornecedores (Supplier Portal)",
+          "content": "<p>O gerenciamento de fornecedores no Oracle Cloud sofreu uma transformacao significativa em relacao ao EBS, introduzindo o conceito de <strong>Supplier Portal</strong> e uma separacao clara entre dados do fornecedor e dados de site/contato.</p><p>No Cloud, o cadastro de fornecedores segue uma estrutura hierarquica:</p><ul><li><strong>Supplier (Header):</strong> Dados gerais do fornecedor (razao social, CNPJ, classificacao fiscal)</li><li><strong>Supplier Site:</strong> Enderecos e configuracoes especificas por local (termos de pagamento, metodo de pagamento, contas contabeis)</li><li><strong>Supplier Contact:</strong> Pessoas de contato associadas ao fornecedor</li><li><strong>Supplier Bank Account:</strong> Dados bancarios para pagamento</li></ul><div class='code-block'><div class='code-header'><span>Navegacao</span></div>Procurement > Suppliers > Manage Suppliers</div><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, fornecedores eram cadastrados na <strong>Supplier Form</strong> ou <strong>Supplier Sites Form</strong> dentro do modulo AP. No Cloud, o cadastro migrou para o modulo <strong>Procurement</strong> e o fornecedor pode se auto-cadastrar via <strong>Supplier Portal</strong>, preenchendo seus proprios dados e submetendo para aprovacao. Isso elimina o trabalho manual de cadastro que existia no EBS. Alem disso, no EBS o numero do fornecedor era gerado pelo AP, no Cloud e centralizado no Procurement.</div><p>O <strong>Supplier Portal</strong> permite que fornecedores:</p><ul><li>Realizem auto-cadastro e atualizem seus dados</li><li>Consultem status de faturas e pagamentos</li><li>Submetam faturas eletronicamente</li><li>Respondam a solicitacoes de cotacao (RFQ)</li></ul><div class='warning-box'><strong>Atencao:</strong> No Cloud, a aprovacao de novos fornecedores utiliza <strong>BPM Workflow</strong>. Configure as regras de aprovacao antes de habilitar o Supplier Portal para evitar cadastros sem a devida validacao.</div>"
+        },
+        {
+          "title": "Tipos de Fatura: Standard, Credit Memo e Prepayment",
+          "content": "<p>O Oracle Cloud AP suporta diversos tipos de fatura (invoice), sendo os principais: <strong>Standard</strong>, <strong>Credit Memo</strong> e <strong>Prepayment</strong>. Cada tipo tem comportamento contabil e operacional distinto.</p><p><strong>Standard Invoice:</strong> Fatura padrao que representa uma obrigacao de pagamento ao fornecedor. Pode ser criada manualmente, via interface, importada via FBDI, recebida pelo Supplier Portal ou gerada automaticamente pelo Procurement (PO matching).</p><p><strong>Credit Memo:</strong> Documento que reduz o saldo devedor ao fornecedor. Pode ser aplicado contra invoices standard especificas ou deixado em aberto para aplicacao futura. No Cloud, o credit memo pode ser vinculado a uma invoice na criacao ou posteriormente.</p><p><strong>Prepayment (Adiantamento):</strong> Pagamento antecipado ao fornecedor antes da entrega do bem ou servico. O prepayment e primeiro pago e depois aplicado contra invoices standard futuras para abater o valor.</p><div class='code-block'><div class='code-header'><span>Navegacao</span></div>Payables > Invoices > Create Invoice</div><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, todos os tipos de fatura eram gerenciados na <strong>Invoice Workbench</strong>, com o campo 'Type' diferenciando Standard, Credit, Debit Memo, Prepayment, etc. No Cloud, a interface e a <strong>Create Invoice page</strong> ou <strong>Manage Invoices</strong>, com funcionalidade similar mas com UX modernizada. Uma diferenca importante: no Cloud, <strong>Debit Memos</strong> do fornecedor sao tratados como invoices com valor negativo, enquanto no EBS eram um tipo separado.</div><p>O Cloud tambem introduziu o conceito de <strong>Invoice Groups</strong> para organizar faturas por lote de importacao, e <strong>Invoice Installments</strong> para faturas com pagamento parcelado, similares ao EBS mas com interface aprimorada.</p><div class='key-point'>No Cloud, o fluxo de prepayment inclui: criar o prepayment > aprovar > pagar > aplicar contra invoices futuras. O saldo nao aplicado aparece como adiantamento no balanco. Este fluxo e similar ao EBS, mas a interface de aplicacao e muito mais intuitiva.</div>"
+        },
+        {
+          "title": "Invoice Matching: 2-Way, 3-Way e 4-Way",
+          "content": "<p>O <strong>Invoice Matching</strong> e o processo de validacao que garante que a fatura do fornecedor corresponde ao que foi pedido (Purchase Order) e recebido (Receipt). O Oracle Cloud suporta tres niveis de matching.</p><p><strong>2-Way Matching:</strong> Compara a <strong>fatura</strong> com o <strong>Purchase Order (PO)</strong>. Valida se as quantidades e valores da fatura estao dentro das tolerancias definidas em relacao ao PO. Usado tipicamente para servicos onde nao ha recebimento fisico.</p><p><strong>3-Way Matching:</strong> Compara a <strong>fatura</strong> com o <strong>PO</strong> e com o <strong>Receipt (recebimento)</strong>. Alem de validar contra o PO, verifica se a mercadoria foi efetivamente recebida. Este e o tipo mais comum para compras de materiais.</p><p><strong>4-Way Matching:</strong> Compara a <strong>fatura</strong> com o <strong>PO</strong>, <strong>Receipt</strong> e <strong>Inspection (inspecao)</strong>. Utilizado quando ha um processo de inspecao de qualidade apos o recebimento. A fatura so e aprovada se a inspecao tambem foi aceita.</p><div class='code-block'><div class='code-header'><span>Navegacao</span></div>Setup and Maintenance > Financials > Payables > Manage Invoice Options (definir tipo de matching padrao)</div><div class='info-box'><strong>EBS vs Cloud:</strong> O conceito de matching (2-way, 3-way, 4-way) e identico entre EBS e Cloud. No EBS, o matching era configurado no <strong>Financials Options</strong> e podia ser definido por PO line ou por item. No Cloud, a configuracao e feita em <strong>Invoice Options</strong> por Business Unit e tambem pode ser sobrescrita no nivel do PO. A principal melhoria e que no Cloud, o <strong>matching automatico</strong> via regras de tolerancia e mais sofisticado, com dashboard de excecoes para resolucao.</div><p>As <strong>tolerancias de matching</strong> definem a margem aceitavel de diferenca entre fatura e PO/recebimento:</p><ul><li><strong>Quantity Tolerance:</strong> Diferenca aceitavel na quantidade (ex: ate 5% a mais)</li><li><strong>Price Tolerance:</strong> Diferenca aceitavel no preco unitario</li><li><strong>Amount Tolerance:</strong> Diferenca aceitavel no valor total da linha</li></ul><div class='warning-box'><strong>Atencao:</strong> Quando uma fatura falha no matching, o sistema aplica automaticamente um <strong>Hold</strong> do tipo 'Matching'. A fatura nao podera ser paga ate que o hold seja resolvido manualmente ou as diferencas sejam justificadas.</div>"
+        },
+        {
+          "title": "Workflow de Aprovacao de Faturas (BPM)",
+          "content": "<p>O Oracle Cloud AP utiliza o <strong>Oracle BPM (Business Process Management)</strong> para gerenciar o fluxo de aprovacao de faturas, substituindo o AME (Approval Management Engine) usado no EBS para este fim.</p><p>O workflow de aprovacao no Cloud e altamente configuravel e suporta:</p><ul><li><strong>Aprovacao por hierarquia:</strong> Baseada na hierarquia gerencial do requisitante ou do responsavel pelo centro de custo</li><li><strong>Aprovacao por valor:</strong> Diferentes niveis de aprovacao conforme o valor da fatura</li><li><strong>Aprovacao por categoria:</strong> Regras especificas por tipo de despesa ou categoria de item</li><li><strong>Aprovacao paralela:</strong> Multiplos aprovadores simultaneos</li><li><strong>Aprovacao sequencial:</strong> Cadeia de aprovadores em ordem definida</li></ul><div class='code-block'><div class='code-header'><span>Navegacao</span></div>Setup and Maintenance > Financials > Payables > Manage Invoice Approval Rules</div><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, a aprovacao de faturas era configurada via <strong>AME (Approval Management Engine)</strong> com regras definidas no AME Administrator. No Cloud, o <strong>BPM Workflow</strong> substitui o AME com uma interface mais visual e capacidades superiores. O BPM permite modelar processos complexos com ramificacoes condicionais, timers de escalacao, delegacoes automaticas e notificacoes por email/bell notification. O EBS requeria customizacao significativa para atingir esse nivel de flexibilidade.</div><p>O fluxo tipico de aprovacao no Cloud e:</p><ol><li>Fatura e criada ou importada</li><li>Validacao automatica (matching, holds, duplicatas)</li><li>Se aprovada na validacao, entra no workflow de aprovacao</li><li>Notificacao enviada ao(s) aprovador(es) via Worklist ou email</li><li>Aprovador pode aprovar, rejeitar ou solicitar mais informacoes</li><li>Apos aprovacao final, fatura fica disponivel para pagamento</li></ol><div class='key-point'>No Cloud, voce pode configurar aprovacao automatica para faturas que atendem criterios especificos (ex: valor abaixo de R$ 1.000,00 com PO matching aprovado), eliminando aprovacao manual para itens de baixo risco.</div>"
+        },
+        {
+          "title": "Holds e Resolucao de Problemas",
+          "content": "<p>O sistema de <strong>Holds</strong> no Oracle Cloud AP e o mecanismo que impede a aprovacao ou o pagamento de faturas que possuem pendencias. Entender os tipos de hold e como resolve-los e essencial para a operacao do AP.</p><p><strong>Tipos de Holds no Cloud:</strong></p><ul><li><strong>Matching Hold:</strong> Fatura falhou na validacao de matching com PO/recebimento</li><li><strong>Variance Hold:</strong> Diferencas de preco ou quantidade acima da tolerancia permitida</li><li><strong>Distribution Variance Hold:</strong> Soma das linhas de distribuicao difere do total da fatura</li><li><strong>Insufficient Funds Hold:</strong> Orcamento insuficiente para a despesa (quando controle orcamentario esta habilitado)</li><li><strong>Tax Hold:</strong> Inconsistencia nos calculos de impostos</li><li><strong>Duplicate Invoice Hold:</strong> Sistema detectou possivel fatura duplicada (mesmo fornecedor, numero, valor)</li><li><strong>Manual Hold:</strong> Aplicado manualmente por um usuario para investigacao</li></ul><div class='code-block'><div class='code-header'><span>Navegacao</span></div>Payables > Invoices > Manage Invoice Holds (visao consolidada de todas as faturas com holds)</div><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, holds eram visualizados e resolvidos na <strong>Invoice Workbench</strong>, aba Holds. No Cloud, alem da resolucao individual, existe o <strong>Holds Resolution Dashboard</strong> que oferece visao analitica dos holds por tipo, idade e valor, facilitando a priorizacao. Os tipos de holds sao essencialmente os mesmos, mas o Cloud adiciona a capacidade de configurar <strong>regras automaticas de resolucao</strong> para certos tipos de hold.</div><p>A resolucao de holds pode ser:</p><ul><li><strong>Release manual:</strong> Usuario com permissao adequada libera o hold apos investigacao</li><li><strong>Correcao da causa:</strong> Ex: receber a mercadoria resolve um matching hold de 3-way</li><li><strong>Ajuste da fatura:</strong> Corrigir valores ou quantidades para que passem na validacao</li></ul><div class='warning-box'><strong>Atencao:</strong> Faturas com holds nao aparecem no Payment Process Request (PPR). E fundamental monitorar o aging de holds para evitar atrasos em pagamentos e perda de descontos por pontualidade.</div>"
+        },
+        {
+          "title": "Payment Process Request (PPR) e Processamento de Pagamentos",
+          "content": "<p>O <strong>Payment Process Request (PPR)</strong> e o mecanismo do Oracle Cloud para selecionar faturas aprovadas e gerar pagamentos em lote. Ele substitui o <strong>Payment Batch</strong> do EBS com funcionalidades expandidas.</p><p>O fluxo do PPR no Cloud segue estas etapas:</p><ol><li><strong>Selecao:</strong> Definir criterios de selecao de faturas (fornecedor, data de vencimento, prioridade, metodo de pagamento)</li><li><strong>Calculo:</strong> Sistema calcula os valores a pagar, aplica descontos por antecipacao e agrupa pagamentos</li><li><strong>Revisao:</strong> Revisar os pagamentos propostos antes da confirmacao</li><li><strong>Formatacao:</strong> Gerar os arquivos de pagamento no formato exigido pelo banco (CNAB, FEBRABAN, etc.)</li><li><strong>Confirmacao:</strong> Confirmar a transmissao e atualizar o status dos pagamentos</li></ol><div class='code-block'><div class='code-header'><span>Navegacao</span></div>Payables > Payments > Submit Payment Process Request</div><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, o processo era dividido entre <strong>Payment Batch (selecao e agrupamento)</strong> e <strong>Payment Manager / Format Payment Instructions (formatacao e transmissao)</strong>. No Cloud, o PPR unifica todo o processo em um unico fluxo. Alem disso, o EBS usava <strong>Oracle Payments</strong> como modulo separado para formatacao de arquivos, enquanto no Cloud o <strong>Payments Engine</strong> esta integrado ao AP. A configuracao de formatos de pagamento no Cloud usa <strong>BI Publisher templates</strong> ao inves dos XML Gateway formats do EBS.</div><p><strong>Metodos de Pagamento suportados:</strong></p><ul><li><strong>Check (Cheque):</strong> Impressao de cheques em formato pre-definido</li><li><strong>Electronic (EFT):</strong> Transferencias eletronicas, DOC, TED, PIX</li><li><strong>Wire Transfer:</strong> Transferencias internacionais</li><li><strong>Manual Payment:</strong> Registro de pagamentos feitos fora do sistema</li></ul><div class='key-point'>No Cloud, o PPR pode ser agendado para execucao automatica via ESS Jobs, permitindo que pagamentos sejam processados em horarios pre-definidos (ex: todo dia 15 e 30). Configure o <strong>Payment Process Profile</strong> para definir o comportamento padrao de cada tipo de pagamento.</div>"
+        },
+        {
+          "title": "Integracao com Procurement e Fluxo Procure-to-Pay",
+          "content": "<p>O Oracle Cloud AP esta fortemente integrado ao modulo de <strong>Procurement</strong>, formando o fluxo completo de <strong>Procure-to-Pay (P2P)</strong>. Essa integracao e nativa e muito mais seamless do que no EBS.</p><p><strong>Fluxo Procure-to-Pay no Cloud:</strong></p><ol><li><strong>Requisicao de Compra:</strong> Usuario cria requisicao no Procurement (ou Self-Service Procurement)</li><li><strong>Ordem de Compra (PO):</strong> Requisicao aprovada gera PO para o fornecedor</li><li><strong>Recebimento:</strong> Material e recebido via Receiving (modulo de Inventory/Procurement)</li><li><strong>Fatura:</strong> Fatura e criada no AP e associada ao PO (matching)</li><li><strong>Pagamento:</strong> Fatura aprovada e paga via PPR</li></ol><div class='code-block'><div class='code-header'><span>Navegacao</span></div>Payables > Invoices > Create Invoice > Match to Purchase Order (para associar fatura ao PO)</div><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, o fluxo P2P dependia da integracao entre modulos <strong>iProcurement/PO > Receiving (INV) > AP > Payments</strong>, cada um com suas proprias interfaces e concurrent programs. No Cloud, todo o fluxo e integrado na mesma plataforma com <strong>eventos de negocio</strong> que disparam automaticamente as etapas seguintes. Por exemplo, ao registrar recebimento, o Cloud pode automaticamente criar a fatura se configurado para <strong>ERS (Evaluated Receipt Settlement)</strong>. Essa automacao era muito mais complexa de configurar no EBS.</div><p>O Cloud tambem suporta:</p><ul><li><strong>ERS (Evaluated Receipt Settlement):</strong> Faturas criadas automaticamente baseadas no recebimento, sem necessidade de fatura fisica do fornecedor</li><li><strong>Retroactive Pricing:</strong> Ajustes retroativos de preco no PO que geram automaticamente ajustes nas faturas</li><li><strong>Consumption Tax (ICMS, IPI, PIS, COFINS):</strong> Calculo automatico de impostos brasileiros na integracao PO-Invoice quando configurado com a localizacao Brasil</li></ul><div class='warning-box'><strong>Atencao:</strong> Para utilizar a integracao completa P2P no Cloud, e necessario que os modulos Procurement e Inventory estejam implementados. Se sua organizacao usa apenas o AP sem Procurement, as faturas podem ser criadas sem associacao a PO (non-PO invoices), mas sem os beneficios do matching automatico.</div>"
+        }
+      ],
+      "keyPoints": [
+        "O Supplier Portal no Cloud permite auto-cadastro de fornecedores com workflow de aprovacao, eliminando a entrada manual que existia no EBS",
+        "Invoice Matching (2-way, 3-way, 4-way) funciona de forma similar ao EBS, mas com dashboard de excecoes e resolucao automatica de holds mais sofisticada",
+        "O BPM Workflow substitui o AME do EBS para aprovacao de faturas, com capacidades visuais de modelagem de processo e escalacao automatica",
+        "O Payment Process Request (PPR) unifica o antigo Payment Batch e Payment Manager do EBS em um unico fluxo de selecao-ate-pagamento",
+        "A integracao P2P no Cloud e nativa e suporta ERS (criacao automatica de faturas a partir de recebimentos)"
+      ],
+      "practicalExercises": [
+        "Cadastre um fornecedor completo via Supplier Portal: crie o registro, adicione um site com termos de pagamento Net 30, configure conta bancaria e defina o metodo de pagamento como Electronic. Depois cadastre o mesmo fornecedor manualmente pelo Manage Suppliers e compare os fluxos",
+        "Crie tres tipos de fatura para o mesmo fornecedor: uma Standard de R$ 10.000 associada a um PO (3-way matching), um Credit Memo de R$ 1.000 e um Prepayment de R$ 5.000. Aplique o prepayment contra a fatura standard e verifique o saldo restante",
+        "Configure regras de aprovacao BPM para faturas: faturas ate R$ 5.000 com aprovacao automatica se tiverem PO, faturas de R$ 5.001 a R$ 50.000 com aprovacao do gerente, e acima de R$ 50.000 com aprovacao do diretor financeiro. Teste com faturas de diferentes valores",
+        "Execute um Payment Process Request completo: selecione faturas com vencimento na proxima semana, revise os pagamentos propostos, remova uma fatura da selecao, formate os pagamentos em formato eletronico e confirme o processamento"
+      ]
+    },
+    "quiz": [
+      {
+        "question": "Qual e a principal inovacao do Oracle Cloud em relacao ao EBS no processo de cadastro de fornecedores?",
+        "options": [
+          "Os fornecedores sao cadastrados exclusivamente pelo departamento de compras",
+          "O Supplier Portal permite auto-cadastro pelo fornecedor com workflow de aprovacao",
+          "O cadastro de fornecedores migrou do AP para o modulo de Fixed Assets",
+          "Fornecedores sao importados automaticamente do CNPJ sem necessidade de cadastro"
+        ],
+        "correctIndex": 1,
+        "explanation": "A principal inovacao e o Supplier Portal, que permite que o proprio fornecedor realize seu auto-cadastro, preencha seus dados, envie documentos e submeta para aprovacao via workflow BPM. No EBS, o cadastro era feito manualmente pelo time interno na Supplier Form."
+      },
+      {
+        "question": "No Oracle Cloud AP, qual a diferenca entre 3-Way Matching e 4-Way Matching?",
+        "options": [
+          "3-Way compara fatura x PO x contrato; 4-Way adiciona a comparacao com orcamento",
+          "3-Way compara fatura x PO x recebimento; 4-Way adiciona a comparacao com inspecao de qualidade",
+          "3-Way valida preco, quantidade e valor; 4-Way adiciona validacao de imposto",
+          "3-Way e para compras nacionais; 4-Way e para importacoes"
+        ],
+        "correctIndex": 1,
+        "explanation": "O 3-Way Matching compara a fatura com o Purchase Order (PO) e com o Receipt (recebimento). O 4-Way Matching adiciona um quarto elemento: a Inspection (inspecao de qualidade). A fatura so e liberada se todos os quatro elementos estiverem consistentes."
+      },
+      {
+        "question": "Qual ferramenta substituiu o AME (Approval Management Engine) do EBS para aprovacao de faturas no Oracle Cloud?",
+        "options": [
+          "Oracle Access Manager (OAM)",
+          "BPM (Business Process Management) Workflow",
+          "ESS Job Approval Scheduler",
+          "APEX Approval Builder"
+        ],
+        "correctIndex": 1,
+        "explanation": "O BPM (Business Process Management) Workflow substituiu o AME do EBS para gerenciamento de aprovacoes de faturas. O BPM oferece interface visual para modelagem de processos, escalacao automatica, delegacoes e notificacoes, com muito mais flexibilidade que o AME."
+      },
+      {
+        "question": "No Oracle Cloud, o que acontece quando uma fatura falha no processo de matching?",
+        "options": [
+          "A fatura e automaticamente rejeitada e devolvida ao fornecedor",
+          "O sistema aplica automaticamente um Hold do tipo Matching, impedindo o pagamento",
+          "A fatura e encaminhada diretamente ao gerente para aprovacao especial",
+          "O sistema ajusta automaticamente os valores para corresponder ao PO"
+        ],
+        "correctIndex": 1,
+        "explanation": "Quando uma fatura falha no matching (diferencas acima da tolerancia permitida), o sistema aplica automaticamente um Hold do tipo 'Matching'. A fatura nao podera ser paga ate que o hold seja resolvido manualmente por um usuario com permissao adequada."
+      },
+      {
+        "question": "Qual a principal melhoria do Payment Process Request (PPR) no Cloud em relacao ao processo de pagamento do EBS?",
+        "options": [
+          "O PPR permite pagamentos apenas via transferencia bancaria, eliminando cheques",
+          "O PPR unifica Payment Batch e Payment Manager em um unico fluxo integrado",
+          "O PPR elimina a necessidade de aprovacao para pagamentos",
+          "O PPR processa pagamentos em tempo real, sem necessidade de batch"
+        ],
+        "correctIndex": 1,
+        "explanation": "O PPR do Cloud unifica em um unico fluxo o que no EBS eram processos separados: Payment Batch (selecao e agrupamento de faturas) e Payment Manager/Format Payment Instructions (formatacao e transmissao). Todo o ciclo selecao-calculo-revisao-formatacao-confirmacao e gerenciado em um unico processo."
+      },
+      {
+        "question": "O que e ERS (Evaluated Receipt Settlement) no Oracle Cloud?",
+        "options": [
+          "Um relatorio de settlement de recebimentos para auditoria",
+          "O processo de criacao automatica de faturas baseadas no recebimento, sem fatura fisica do fornecedor",
+          "Uma ferramenta de reconciliacao entre recebimentos e extratos bancarios",
+          "O calculo automatico de impostos na importacao de mercadorias"
+        ],
+        "correctIndex": 1,
+        "explanation": "ERS (Evaluated Receipt Settlement) e o processo onde faturas sao criadas automaticamente pelo sistema baseadas no recebimento de mercadorias, sem necessidade de uma fatura fisica do fornecedor. O valor e calculado a partir do PO e da quantidade recebida. Essa funcionalidade existia no EBS mas era muito mais complexa de configurar."
+      },
+      {
+        "question": "Sobre o conceito de Prepayment no Oracle Cloud AP, qual e a sequencia correta de operacoes?",
+        "options": [
+          "Aplicar contra invoice > Criar prepayment > Pagar prepayment",
+          "Criar prepayment > Aprovar > Pagar > Aplicar contra invoices futuras",
+          "Criar invoice standard > Converter para prepayment > Pagar",
+          "Criar prepayment > Aplicar contra invoice > Pagar ambos juntos"
+        ],
+        "correctIndex": 1,
+        "explanation": "O fluxo correto de prepayment e: criar o documento de prepayment, submetê-lo para aprovacao, efetuar o pagamento ao fornecedor, e entao aplicar o saldo do prepayment contra invoices standard futuras para abater o valor ja pago antecipadamente."
+      },
+      {
+        "question": "No Oracle Cloud, onde e configurado o tipo de matching padrao (2-way, 3-way, 4-way) para faturas?",
+        "options": [
+          "No Supplier Site, campo 'Match Type'",
+          "No PO Header, aba 'Matching Rules'",
+          "Em Invoice Options por Business Unit, podendo ser sobrescrito no nivel do PO",
+          "No Chart of Accounts, segmento 'Matching'"
+        ],
+        "correctIndex": 2,
+        "explanation": "O tipo de matching padrao e configurado em Invoice Options por Business Unit (Setup and Maintenance > Financials > Payables > Manage Invoice Options). Essa configuracao pode ser sobrescrita no nivel do Purchase Order para cenarios especificos, oferecendo flexibilidade similar ao EBS."
+      },
+      {
+        "question": "Qual tipo de Hold e aplicado quando o sistema detecta uma possivel fatura duplicada?",
+        "options": [
+          "Matching Hold",
+          "Variance Hold",
+          "Duplicate Invoice Hold",
+          "Validation Hold"
+        ],
+        "correctIndex": 2,
+        "explanation": "O Duplicate Invoice Hold e aplicado automaticamente quando o sistema detecta que ja existe uma fatura com o mesmo fornecedor, numero de fatura e/ou valor. Esse controle previne pagamentos duplicados e requer investigacao manual para determinar se a fatura e realmente duplicada ou se e uma fatura valida."
+      },
+      {
+        "question": "No Oracle Cloud, qual tecnologia e usada para formatar arquivos de pagamento (como CNAB/FEBRABAN), substituindo o XML Gateway do EBS?",
+        "options": [
+          "Oracle Data Integrator (ODI)",
+          "BI Publisher Templates",
+          "FBDI Payment Templates",
+          "Oracle Integration Cloud (OIC) exclusivamente"
+        ],
+        "correctIndex": 1,
+        "explanation": "No Oracle Cloud, os formatos de arquivo de pagamento (CNAB, FEBRABAN, SWIFT, etc.) sao configurados usando BI Publisher Templates, substituindo o XML Gateway que era usado no EBS. O BI Publisher oferece maior flexibilidade para customizacao de layouts de pagamento e e integrado nativamente ao Payments Engine do Cloud."
+      }
+    ]
+  },
+  "6": {
+    "id": 6,
+    "title": "Accounts Receivable (AR)",
+    "description": "Clientes, faturas, recebimentos, credito, dunning, revenue recognition",
+    "estimatedTime": "5h",
+    "ebsEquivalent": "EBS Accounts Receivable",
+    "lesson": {
+      "sections": [
+        {
+          "title": "Cadastro e Gestao de Clientes",
+          "content": "<p>O gerenciamento de clientes no Oracle Cloud passou por uma mudanca arquitetural significativa em relacao ao EBS. No Cloud, os dados de cliente (customer) sao gerenciados pelo <strong>Trading Community Architecture (TCA)</strong>, que centraliza todas as informacoes de parceiros de negocio (clientes, fornecedores, parceiros).</p><p>A estrutura de cliente no Cloud segue uma hierarquia:</p><ul><li><strong>Party:</strong> Entidade base que pode ser Organization ou Person</li><li><strong>Account:</strong> Conta comercial associada ao Party (um Party pode ter multiplas accounts)</li><li><strong>Account Site:</strong> Locais/enderecos associados a account</li><li><strong>Account Site Use:</strong> Finalidade do site (Bill-To, Ship-To, etc.)</li></ul><div class='code-block'><div class='code-header'><span>Navegacao</span></div>Receivables > Billing > Manage Customers</div><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, clientes eram gerenciados na <strong>Customer Form (Customers > Standard ou Quick)</strong> com uma estrutura de Customer > Address > Site Use. No Cloud, a arquitetura <strong>TCA (Trading Community Architecture)</strong> ja existia no EBS R12, mas no Cloud ela se tornou a unica forma de gerenciar dados de parceiros. A grande diferenca e que no Cloud, Customers e Suppliers compartilham a mesma base TCA, permitindo que uma mesma empresa seja simultaneamente cliente e fornecedor com dados centralizados. No EBS, embora possivel, essa integracao era muito menos transparente.</div><p>Configuracoes importantes no nivel do Customer Account:</p><ul><li><strong>Payment Terms:</strong> Condicoes de pagamento padrao (Net 30, Net 60, etc.)</li><li><strong>Transaction Type padrao:</strong> Tipo de transacao default para o cliente</li><li><strong>Tax Profile:</strong> Configuracoes fiscais (ICMS, ISS, etc. para Brasil)</li><li><strong>Credit Limit:</strong> Limite de credito do cliente</li><li><strong>Collector:</strong> Responsavel pela cobranca</li></ul><div class='warning-box'><strong>Atencao:</strong> No Cloud, a alteracao de dados do customer impacta tanto AR quanto Order Management e outros modulos que usam TCA. Planeje com cuidado quem tem permissao para alterar dados de clientes, pois o impacto e transversal.</div>"
+        },
+        {
+          "title": "Tipos de Transacao e AutoInvoice",
+          "content": "<p>As transacoes no Oracle Cloud AR sao categorizadas por <strong>Transaction Types</strong> que definem o comportamento contabil e operacional de cada documento emitido para o cliente.</p><p><strong>Principais Transaction Types:</strong></p><ul><li><strong>Invoice:</strong> Fatura de venda padrao, representa o valor a receber do cliente</li><li><strong>Credit Memo:</strong> Documento de credito que reduz o saldo a receber</li><li><strong>Debit Memo:</strong> Documento que aumenta o saldo a receber (juros, multas, etc.)</li><li><strong>Deposit:</strong> Recebimento antecipado do cliente</li><li><strong>Chargeback:</strong> Cobranca de valores contestados ou devolvidos</li></ul><p>Cada Transaction Type define:</p><ul><li>Contas contabeis padrao (Receivable, Revenue, Tax, Freight)</li><li>Se permite ajustes, credit memos ou write-offs</li><li>Se e postavel no GL (contabilizavel)</li><li>Sequencia de numeracao</li></ul><div class='code-block'><div class='code-header'><span>Navegacao</span></div>Setup and Maintenance > Financials > Receivables > Manage Transaction Types</div><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, Transaction Types eram configurados em <strong>Setup > Transaction Types</strong> e associados a Transaction Sources. No Cloud, o conceito e similar, mas com a adicao de <strong>Transaction Sources</strong> mais flexiveis e o <strong>AutoInvoice</strong> reformulado. No EBS, o AutoInvoice era um concurrent program que importava transacoes de uma interface table (RA_INTERFACE_LINES_ALL). No Cloud, a importacao usa <strong>FBDI templates</strong> ou <strong>REST APIs</strong>, e o processo de importacao e executado como ESS Job.</div><p><strong>AutoInvoice no Cloud:</strong> O AutoInvoice continua sendo o mecanismo para importacao automatica de transacoes no AR, mas com melhorias significativas:</p><ul><li>Importacao via FBDI (arquivo CSV padrao) ao inves de insert direto em interface tables</li><li>Melhor tratamento de erros com drill-down detalhado</li><li>Suporte a REST API para integracao em tempo real</li><li>Validacao mais robusta antes da criacao da transacao</li></ul><div class='key-point'>No Cloud, cada Transaction Type deve ser associado a uma Transaction Source que define a origem das transacoes. Para transacoes manuais, use 'Manual' source. Para transacoes importadas (AutoInvoice), configure sources especificas com regras de agrupamento e validacao.</div>"
+        },
+        {
+          "title": "Reconhecimento de Receita (ASC 606)",
+          "content": "<p>O Oracle Cloud AR integra-se ao modulo de <strong>Revenue Management</strong> para suportar o padrao contabil <strong>ASC 606 (IFRS 15)</strong> de reconhecimento de receita, que exige um modelo de cinco etapas para determinar quando e quanto de receita reconhecer.</p><p><strong>As 5 etapas do ASC 606:</strong></p><ol><li><strong>Identificar o contrato:</strong> Acordo com o cliente com direitos e obrigacoes</li><li><strong>Identificar performance obligations:</strong> Bens ou servicos distintos prometidos</li><li><strong>Determinar o preco da transacao:</strong> Valor esperado em troca dos bens/servicos</li><li><strong>Alocar o preco:</strong> Distribuir o preco entre as performance obligations</li><li><strong>Reconhecer receita:</strong> Quando (ou conforme) cada obligation e satisfeita</li></ol><div class='code-block'><div class='code-header'><span>Navegacao</span></div>Revenue Management > Revenue Contracts > Manage Revenue Contracts</div><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, o reconhecimento de receita era gerenciado pela funcionalidade de <strong>Revenue Recognition</strong> dentro do AR, com regras relativamente simples baseadas em invoice date, ship date ou service period. O EBS nao tinha suporte nativo completo ao ASC 606/IFRS 15. No Cloud, o modulo <strong>Revenue Management</strong> e um modulo separado e dedicado que automatiza as 5 etapas do ASC 606, incluindo alocacao de preco por standalone selling price (SSP), tratamento de variable consideration e reconhecimento ao longo do tempo (over time) ou em um ponto no tempo (at a point in time).</div><p>O Revenue Management no Cloud trabalha com <strong>Revenue Contracts</strong> que sao criados automaticamente a partir de transacoes do AR ou Order Management. O sistema:</p><ul><li>Agrupa automaticamente transacoes em contratos de receita</li><li>Identifica performance obligations distintas</li><li>Aloca o preco usando SSP (Standalone Selling Price) configurado</li><li>Gera o agendamento de reconhecimento de receita (revenue scheduling)</li><li>Cria journals contabeis de receita diferida e reconhecida</li></ul><div class='warning-box'><strong>Atencao:</strong> O Revenue Management e um modulo licenciado separadamente no Oracle Cloud. Se sua organizacao nao utilizar, o AR ainda permite reconhecimento de receita basico no momento da fatura, similar ao EBS. Avalie a necessidade com base na complexidade dos contratos da empresa.</div>"
+        },
+        {
+          "title": "Recebimentos: Manual, Automatico e Lockbox",
+          "content": "<p>O Oracle Cloud AR suporta multiplos metodos de registro de recebimentos (receipts), desde entrada manual ate processamento automatizado de arquivos bancarios.</p><p><strong>1. Recebimentos Manuais:</strong> Criados individualmente na interface, associando o pagamento recebido a uma ou mais faturas do cliente. O usuario informa o metodo de pagamento, valor, data e aplica contra transacoes em aberto.</p><div class='code-block'><div class='code-header'><span>Navegacao</span></div>Receivables > Receipts > Create Receipt</div><p><strong>2. Recebimentos Automaticos (AutoReceipts):</strong> Processo em lote que gera recebimentos automaticamente para faturas que atendem a criterios pre-definidos. Tipicamente usado para clientes com debito automatico ou boletos com data de vencimento programada. O processo cria os receipts, que depois sao confirmados quando o banco processa o pagamento.</p><p><strong>3. Lockbox:</strong> Processo automatizado que importa informacoes de pagamento diretamente do arquivo bancario (retorno bancario), faz o matching automatico com faturas em aberto e cria os receipts correspondentes.</p><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, recebimentos manuais eram criados na <strong>Receipts Form</strong>, AutoReceipts via <strong>Automatic Receipts concurrent program</strong> e Lockbox via <strong>Lockbox Processing</strong>. No Cloud, todos os tres metodos continuam existindo com interfaces modernizadas. A principal melhoria e no <strong>Lockbox</strong>: no EBS era necessario configurar <strong>transmission formats</strong> complexos via setup. No Cloud, o Lockbox usa <strong>FBDI templates</strong> e <strong>BI Publisher</strong> para mapeamento do arquivo bancario, simplificando significativamente a configuracao. Alem disso, o Cloud suporta <strong>Receipt Application Rules</strong> mais inteligentes para matching automatico.</div><p><strong>Metodos de Receipt no Cloud:</strong></p><ul><li><strong>Check:</strong> Pagamento por cheque</li><li><strong>Cash:</strong> Pagamento em dinheiro</li><li><strong>Electronic:</strong> Transferencia bancaria, PIX, DOC/TED</li><li><strong>Credit Card:</strong> Pagamento via cartao (integrado com payment gateway)</li><li><strong>Bills Receivable:</strong> Titulos a receber (boletos no contexto brasileiro)</li></ul><div class='key-point'>No Cloud, o processo de Lockbox pode ser agendado para execucao diaria automatica, processando arquivos de retorno bancario e aplicando pagamentos sem intervencao manual. Configure regras de matching por numero do documento, valor e cliente para maximizar a taxa de aplicacao automatica.</div>"
+        },
+        {
+          "title": "Credit Management e Analise de Credito",
+          "content": "<p>O <strong>Credit Management</strong> no Oracle Cloud e um modulo integrado ao AR que gerencia limites de credito, analises de risco e decisoes de credito para clientes, com muito mais capacidade que o equivalente no EBS.</p><p><strong>Funcionalidades principais:</strong></p><ul><li><strong>Credit Limits:</strong> Definicao de limites de credito por customer account, com suporte a limites em multiplas moedas</li><li><strong>Credit Review:</strong> Processo periodico de revisao de credito baseado em criterios configurados (aging, historico de pagamento, volume)</li><li><strong>Credit Scoring:</strong> Modelo de pontuacao de credito configuravel com fatores como dias de atraso, volume de compras e historico de disputas</li><li><strong>Credit Holds:</strong> Bloqueio automatico de novos pedidos quando o limite e excedido</li></ul><div class='code-block'><div class='code-header'><span>Navegacao</span></div>Credit Management > Credit Reviews > Manage Credit Reviews</div><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, o Credit Management era uma funcionalidade basica dentro do AR, limitada a definicao de <strong>credit limits</strong> no Customer Form e <strong>credit holds</strong> no Order Management. Revisoes de credito eram amplamente manuais. No Cloud, o <strong>Credit Management</strong> e um modulo completo com <strong>credit scoring automatizado</strong>, <strong>workflow de aprovacao para aumentos de limite</strong>, <strong>dashboards de exposicao de credito</strong> e integracao direta com Order Management para bloqueio automatico. E uma evolucao enorme em relacao ao EBS.</div><p>O fluxo de Credit Review no Cloud:</p><ol><li>Sistema identifica clientes para revisao (periodica ou por evento)</li><li>Credit analyst recebe worklist com clientes para analisar</li><li>Sistema calcula credit score automaticamente</li><li>Analyst recomenda manutencao, aumento ou reducao do limite</li><li>Recomendacao passa por workflow de aprovacao</li><li>Limite aprovado e atualizado automaticamente no customer account</li></ol><div class='warning-box'><strong>Atencao:</strong> Configure a integracao entre Credit Management e Order Management para que pedidos sejam automaticamente colocados em hold quando o cliente exceder o limite de credito. Sem essa configuracao, pedidos podem ser aprovados mesmo com credito insuficiente.</div>"
+        },
+        {
+          "title": "Dunning, Collections e Gestao de Cobranca",
+          "content": "<p>O Oracle Cloud AR oferece funcionalidades robustas de <strong>Dunning (envio de cartas de cobranca)</strong> e <strong>Collections (gestao ativa de cobranca)</strong> para gerenciar a inadimplencia e melhorar o ciclo de recebimento.</p><p><strong>Dunning:</strong> Processo automatizado de envio de correspondencias de cobranca para clientes com faturas em atraso. O Cloud suporta configuracao de:</p><ul><li><strong>Dunning Plans:</strong> Sequencia de cartas com escalonamento progressivo (lembrete amigavel > cobranca formal > aviso de protesto)</li><li><strong>Dunning Letters:</strong> Templates configurados com BI Publisher</li><li><strong>Aging Buckets:</strong> Faixas de atraso que determinam qual carta enviar (1-30 dias, 31-60 dias, etc.)</li></ul><div class='code-block'><div class='code-header'><span>Navegacao</span></div>Receivables > Collections > Manage Dunning</div><p><strong>Collections:</strong> Workspace dedicado para a equipe de cobranca gerenciar clientes inadimplentes:</p><ul><li><strong>Collections Dashboard:</strong> Visao consolidada por collector com metricas de aging, DSO e valores em aberto</li><li><strong>Customer Contact Management:</strong> Registro de interacoes com o cliente (ligacoes, emails, compromissos)</li><li><strong>Promise-to-Pay:</strong> Registro de promessas de pagamento do cliente com acompanhamento de cumprimento</li><li><strong>Dispute Management:</strong> Gerenciamento de contestacoes de faturas pelo cliente</li></ul><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, Dunning era gerenciado pela <strong>Dunning Letters</strong> com concurrent programs para geracao e envio. Collections existia como <strong>Advanced Collections</strong> (modulo separado que nem todas as empresas implementavam). No Cloud, <strong>Collections e Dunning estao integrados ao AR nativamente</strong>, com uma interface moderna que inclui dashboard do collector, registro de interacoes, promise-to-pay e estrategias de cobranca automatizadas. A experiencia no Cloud e vastamente superior ao que existia no EBS, mesmo com o Advanced Collections instalado.</div><div class='key-point'>No Cloud, configure estrategias de cobranca (Collection Strategies) que automatizam acoes baseadas no aging do cliente: enviar dunning letter automaticamente apos 15 dias de atraso, escalar para o gerente apos 45 dias, e bloquear novos pedidos apos 60 dias.</div>"
+        },
+        {
+          "title": "Ajustes, Write-offs e Integracao com Order Management",
+          "content": "<p>O Oracle Cloud AR oferece mecanismos para tratar situacoes onde faturas nao serao recebidas integralmente, incluindo <strong>ajustes</strong> e <strong>write-offs</strong>, alem de integracao nativa com o <strong>Order Management</strong>.</p><p><strong>Adjustments (Ajustes):</strong> Reducoes parciais ou totais no valor de uma transacao do AR. Podem ser manuais ou automaticos:</p><ul><li><strong>Ajuste Manual:</strong> Aplicado pelo usuario com justificativa, dentro de limites de valor configurados por cargo/funcao</li><li><strong>Ajuste Automatico:</strong> Configurado via <strong>AutoAdjustment Rules</strong> para ajustar automaticamente diferencas pequenas (ex: diferencas de centavos por arredondamento)</li></ul><p><strong>Write-offs:</strong> Baixa de valores considerados incobravéis. O Cloud suporta:</p><ul><li><strong>Invoice Write-off:</strong> Baixa do saldo total de uma fatura</li><li><strong>Receipt Write-off:</strong> Baixa de diferencas residuais apos aplicacao de um recebimento</li><li><strong>Approval limits:</strong> Limites de valor por role para aprovacao de write-offs</li></ul><div class='code-block'><div class='code-header'><span>Navegacao</span></div>Receivables > Billing > Manage Transactions > selecionar transacao > Actions > Adjust</div><div class='info-box'><strong>EBS vs Cloud:</strong> No EBS, ajustes eram feitos na <strong>Transactions Workbench</strong> e write-offs podiam ser manuais ou via <strong>Receipt Write-off</strong> na Receipts Form. No Cloud, a funcionalidade e similar, mas com <strong>approval workflows integrados</strong> para write-offs acima de determinados valores e melhor rastreabilidade de audit trail. Alem disso, o Cloud permite configurar <strong>AutoAdjustment</strong> com muito mais flexibilidade que o EBS, incluindo regras baseadas em aging, valor e tipo de transacao.</div><p><strong>Integracao com Order Management:</strong></p><p>O AR no Cloud integra-se nativamente com o <strong>Order Management (OM)</strong> em diversos pontos:</p><ul><li><strong>AutoInvoice:</strong> Pedidos faturados no OM geram automaticamente transacoes no AR via AutoInvoice</li><li><strong>Credit Check:</strong> OM consulta o AR para verificar limite de credito antes de aceitar pedidos</li><li><strong>Return Orders:</strong> Devolucoes no OM geram automaticamente Credit Memos no AR</li><li><strong>Deposit Application:</strong> Deposits recebidos no AR podem ser aplicados contra pedidos no OM</li></ul><div class='warning-box'><strong>Atencao:</strong> Configure limites de aprovacao de write-off cuidadosamente. No Cloud, qualquer write-off gera um journal contabil debitando uma conta de despesa (bad debt expense) e creditando a conta de receivable. Sem controles adequados, write-offs podem ser usados indevidamente para manipular resultados financeiros.</div>"
+        }
+      ],
+      "keyPoints": [
+        "No Cloud, clientes sao gerenciados pela arquitetura TCA (Trading Community Architecture), compartilhando a mesma base de dados com fornecedores",
+        "O AutoInvoice no Cloud usa FBDI templates e REST APIs ao inves de inserts diretos em interface tables como no EBS",
+        "O modulo Revenue Management (licenciado separadamente) oferece suporte completo ao ASC 606/IFRS 15, que o EBS nao possuia nativamente",
+        "Collections e Dunning sao integrados nativamente ao AR no Cloud, diferente do EBS onde Advanced Collections era um modulo separado opcional",
+        "A integracao AR-Order Management no Cloud e nativa e bidirecional: faturas automaticas, credit check, devolucoes e deposits"
+      ],
+      "practicalExercises": [
+        "Cadastre um cliente completo com Party, Account, dois Account Sites (Bill-To e Ship-To) e configure payment terms, transaction type padrao e credit limit de R$ 100.000. Compare a estrutura com o modelo Customer > Address > Site Use do EBS",
+        "Crie transacoes de diferentes tipos: uma Invoice de R$ 25.000, um Credit Memo de R$ 3.000 aplicado contra a invoice, e um Debit Memo de R$ 500 por juros de atraso. Verifique o saldo em aberto do cliente apos cada operacao",
+        "Configure um Dunning Plan com 3 niveis: carta de lembrete apos 15 dias de atraso, carta formal de cobranca apos 30 dias, e aviso de restricao de credito apos 60 dias. Execute o processo de dunning e verifique as cartas geradas",
+        "Execute o ciclo completo de recebimento: crie um receipt manual para uma fatura, configure e execute um Lockbox processing para um arquivo de retorno bancario simulado, e aplique um AutoReceipt para faturas com debito automatico. Compare os tres metodos"
+      ]
+    },
+    "quiz": [
+      {
+        "question": "No Oracle Cloud, qual arquitetura centraliza os dados de clientes e fornecedores em uma mesma base?",
+        "options": [
+          "Customer Master Data (CMD)",
+          "Trading Community Architecture (TCA)",
+          "Universal Party Registry (UPR)",
+          "Business Partner Hub (BPH)"
+        ],
+        "correctIndex": 1,
+        "explanation": "A Trading Community Architecture (TCA) centraliza dados de todos os parceiros de negocio (clientes, fornecedores, parceiros) no Oracle Cloud. Isso permite que uma mesma empresa seja simultaneamente cliente e fornecedor com dados centralizados, melhorando a consistencia dos dados."
+      },
+      {
+        "question": "Qual a principal diferenca no processo de AutoInvoice entre o EBS e o Oracle Cloud?",
+        "options": [
+          "O AutoInvoice nao existe mais no Cloud, foi substituido por REST APIs exclusivamente",
+          "No Cloud, a importacao usa FBDI templates ao inves de insert direto em interface tables como no EBS",
+          "No Cloud, o AutoInvoice processa apenas transacoes originadas do Order Management",
+          "O AutoInvoice no Cloud e executado em tempo real, sem necessidade de batch"
+        ],
+        "correctIndex": 1,
+        "explanation": "No EBS, o AutoInvoice importava transacoes de interface tables (RA_INTERFACE_LINES_ALL) populadas via insert direto. No Cloud, a importacao utiliza FBDI (File-Based Data Import) templates em formato CSV ou REST APIs. O processo e executado como ESS Job com melhor tratamento de erros e validacao."
+      },
+      {
+        "question": "Sobre o Revenue Management no Oracle Cloud e o ASC 606, qual afirmacao e CORRETA?",
+        "options": [
+          "O ASC 606 esta integrado nativamente ao AR sem necessidade de modulo adicional",
+          "O Revenue Management e um modulo licenciado separadamente que automatiza as 5 etapas do ASC 606",
+          "O reconhecimento de receita no Cloud funciona exatamente como no EBS, sem suporte ao ASC 606",
+          "O ASC 606 e aplicavel apenas para empresas americanas, nao sendo relevante para o Brasil"
+        ],
+        "correctIndex": 1,
+        "explanation": "O Revenue Management e um modulo licenciado separadamente no Oracle Cloud que oferece suporte completo ao ASC 606/IFRS 15, automatizando as 5 etapas do padrao. Sem esse modulo, o AR ainda permite reconhecimento basico no momento da fatura. O IFRS 15 (equivalente internacional do ASC 606) e aplicavel globalmente, incluindo Brasil."
+      },
+      {
+        "question": "No Oracle Cloud, qual a principal melhoria do processo de Lockbox em relacao ao EBS?",
+        "options": [
+          "O Lockbox nao existe mais no Cloud, foi substituido por recebimentos automaticos",
+          "O Lockbox agora processa apenas pagamentos via PIX",
+          "O Lockbox usa FBDI templates e BI Publisher para mapeamento de arquivos bancarios, simplificando a configuracao",
+          "O Lockbox agora e gerenciado pelo modulo Cash Management ao inves do AR"
+        ],
+        "correctIndex": 2,
+        "explanation": "No Cloud, o Lockbox usa FBDI templates e BI Publisher para mapeamento do arquivo bancario de retorno, simplificando significativamente a configuracao que no EBS exigia setup complexo de transmission formats. Alem disso, o Cloud oferece Receipt Application Rules mais inteligentes para matching automatico."
+      },
+      {
+        "question": "Qual funcionalidade do Oracle Cloud Collections NAO existia no EBS AR padrao (sem Advanced Collections)?",
+        "options": [
+          "Dunning Letters basicas",
+          "Aging Reports por faixa de atraso",
+          "Promise-to-Pay com acompanhamento e Collections Dashboard integrado",
+          "Customer Statements periodicos"
+        ],
+        "correctIndex": 2,
+        "explanation": "Promise-to-Pay com acompanhamento de cumprimento e o Collections Dashboard integrado com metricas de DSO sao funcionalidades que no EBS so estavam disponiveis com o modulo Advanced Collections (licenciado separadamente). No Cloud, Collections com todas essas funcionalidades e integrado nativamente ao AR."
+      },
+      {
+        "question": "No Oracle Cloud, o que sao AutoAdjustment Rules no contexto do AR?",
+        "options": [
+          "Regras que ajustam automaticamente o limite de credito dos clientes",
+          "Regras que ajustam automaticamente diferencas pequenas em faturas (ex: centavos por arredondamento)",
+          "Regras que reajustam automaticamente precos de faturas baseado na inflacao",
+          "Regras que ajustam automaticamente as datas de vencimento de faturas"
+        ],
+        "correctIndex": 1,
+        "explanation": "AutoAdjustment Rules sao regras configuradas para ajustar automaticamente diferencas pequenas entre o valor da fatura e o pagamento recebido (ex: diferencas de centavos causadas por arredondamento). No Cloud, essas regras podem ser configuradas com base em aging, valor e tipo de transacao, com muito mais flexibilidade que no EBS."
+      },
+      {
+        "question": "Na hierarquia de cadastro de cliente no Oracle Cloud, qual e a sequencia correta do nivel mais alto ao mais baixo?",
+        "options": [
+          "Account > Party > Site > Site Use",
+          "Party > Account > Account Site > Account Site Use",
+          "Customer > Address > Contact > Site Use",
+          "Organization > Account > Location > Purpose"
+        ],
+        "correctIndex": 1,
+        "explanation": "A hierarquia correta no Oracle Cloud TCA e: Party (entidade base, Organization ou Person) > Account (conta comercial) > Account Site (local/endereco) > Account Site Use (finalidade do site como Bill-To, Ship-To). Essa estrutura substitui o modelo Customer > Address > Site Use do EBS."
+      },
+      {
+        "question": "Como o Oracle Cloud AR se integra com o Order Management no contexto de devolucoes?",
+        "options": [
+          "Devolucoes no OM geram automaticamente Credit Memos no AR",
+          "Devolucoes sao tratadas exclusivamente no OM sem impacto no AR",
+          "O AR gera Return Orders no OM quando um credit memo e criado",
+          "Devolucoes requerem criacao manual de credit memo no AR apos processamento no OM"
+        ],
+        "correctIndex": 0,
+        "explanation": "No Oracle Cloud, a integracao entre AR e Order Management e bidirecional e automatica. Quando uma Return Order (devolucao) e processada no OM, o sistema automaticamente gera um Credit Memo no AR para reduzir o saldo a receber do cliente, sem necessidade de intervencao manual."
+      },
+      {
+        "question": "Qual a diferenca entre um Adjustment e um Write-off no Oracle Cloud AR?",
+        "options": [
+          "Sao sinonimos usados de forma intercambiavel no Cloud",
+          "Adjustment reduz parcial ou totalmente o valor da transacao; Write-off baixa valores considerados incobravéis contra conta de despesa",
+          "Adjustment e usado apenas para aumentos de valor; Write-off para reducoes",
+          "Write-off e automatico; Adjustment e sempre manual"
+        ],
+        "correctIndex": 1,
+        "explanation": "Um Adjustment e uma reducao (parcial ou total) no valor de uma transacao, que pode ser por diversos motivos (desconto, erro, renegociacao). Um Write-off especificamente baixa valores considerados incobravéis, gerando lancamento contabil em conta de despesa (bad debt expense). Ambos podem ser manuais ou automaticos."
+      },
+      {
+        "question": "No Oracle Cloud Credit Management, qual funcionalidade representa a maior evolucao em relacao ao EBS?",
+        "options": [
+          "Definicao de credit limits por customer account",
+          "Credit scoring automatizado com workflow de aprovacao para alteracoes de limite",
+          "Bloqueio de pedidos quando o limite e excedido",
+          "Cadastro de dados bancarios do cliente"
+        ],
+        "correctIndex": 1,
+        "explanation": "O credit scoring automatizado com modelo de pontuacao configuravel e workflow de aprovacao para alteracoes de limite representa a maior evolucao. No EBS, a analise de credito era amplamente manual, limitada a definicao de limits e holds basicos. O Cloud oferece scoring automatico, dashboards de exposicao e workflow completo de revisao de credito."
+      }
+    ]
+  }
+}

@@ -1,0 +1,494 @@
+{
+  "1": {
+    "id": 1,
+    "title": "Fundamentos Oracle Cloud Infrastructure (OCI)",
+    "description": "Console OCI, IAM, compartments, regioes, conceitos base de infraestrutura Oracle Cloud",
+    "estimatedTime": "3h",
+    "ebsEquivalent": "Oracle EBS System Administration basico",
+    "lesson": {
+      "sections": [
+        {
+          "title": "Introducao ao Oracle Cloud Infrastructure (OCI)",
+          "content": "<p>O Oracle Cloud Infrastructure (OCI) e a plataforma de infraestrutura em nuvem da Oracle, projetada para executar cargas de trabalho corporativas de alta performance. Diferente de outras nuvens publicas, a OCI foi construida do zero com foco em seguranca, isolamento de rede e previsibilidade de performance.</p><p>A OCI fornece servicos de computacao, armazenamento, rede, banco de dados e muito mais. Para quem trabalha com Oracle Cloud Applications (como o Fusion ERP), e fundamental entender a OCI porque toda a infraestrutura que sustenta as aplicacoes roda sobre ela.</p><div class='info-box'><strong>Comparacao com EBS:</strong> No mundo Oracle EBS, voce gerenciava a infraestrutura on-premises: servidores fisicos, storage, rede, Oracle Database e Application Server. No OCI, toda essa infraestrutura e gerenciada pela Oracle como servico. O que antes era responsabilidade do DBA e do sysadmin agora e abstraido em servicos gerenciados. Porem, ao contrario do EBS onde voce tinha controle total do hardware, no OCI voce configura recursos virtuais (VMs, VCNs, Block Volumes) via console web ou CLI.</div><p>A OCI esta organizada em <strong>Regioes</strong> (Regions), que sao localizacoes geograficas contendo um ou mais <strong>Dominios de Disponibilidade</strong> (Availability Domains - ADs). Cada AD e um data center independente com energia e refrigeracao proprias. Essa arquitetura garante alta disponibilidade e tolerancia a falhas.</p><p>As principais regioes disponiveis incluem Vinhedo (Brasil), Ashburn (EUA), Frankfurt (Alemanha), entre outras. Para clientes brasileiros, a regiao de Vinhedo (sa-vinhedo-1) e particularmente relevante para atender requisitos de residencia de dados.</p><p>O ponto de entrada para gerenciar tudo na OCI e o <strong>OCI Console</strong>, uma interface web acessivel pelo navegador que permite criar, configurar e monitorar todos os recursos cloud.</p>"
+        },
+        {
+          "title": "OCI Console, Regioes e Compartments",
+          "content": "<p>O <strong>OCI Console</strong> e a interface grafica principal para administracao da OCI. Atraves dele voce acessa todos os servicos, cria recursos, gerencia usuarios e monitora custos. A URL padrao e <code>cloud.oracle.com</code>.</p><p>Ao fazer login, voce seleciona sua <strong>Tenancy</strong> (inquilino), que e o recurso raiz da sua conta OCI. Toda organizacao tem uma tenancy, e todos os recursos existem dentro dela.</p><div class='info-box'><strong>Comparacao com EBS:</strong> Pense na Tenancy como o equivalente ao seu ambiente EBS inteiro (banco de dados + aplicacao). No EBS, voce tinha uma instalacao com um banco de dados Oracle e as aplicacoes. Na OCI, a Tenancy e o container logico que abriga tudo. A diferenca e que na OCI voce pode ter multiplos ambientes (dev, homolog, prod) dentro de uma unica Tenancy usando Compartments, enquanto no EBS voce precisava de instalacoes completamente separadas.</div><p><strong>Compartments</strong> sao containers logicos que organizam e isolam recursos na OCI. Eles funcionam como pastas em um sistema de arquivos, formando uma hierarquia. Toda Tenancy tem um <strong>Root Compartment</strong> criado automaticamente.</p><p>Boas praticas para compartments incluem: criar compartments por ambiente (Producao, Desenvolvimento, Homologacao), por departamento (Financeiro, RH, TI) ou por projeto. Recursos em compartments diferentes podem se comunicar, mas as policies de seguranca controlam quem acessa o que.</p><p>A <strong>hierarquia de compartments</strong> pode ter ate 6 niveis de profundidade. As policies aplicadas a um compartment pai sao herdadas pelos compartments filhos, facilitando a governanca.</p><div class='code-block'><div class='code-header'><span>Exemplo de Hierarquia</span></div>Root Compartment<br>  ├── Producao<br>  │   ├── ERP<br>  │   └── Database<br>  ├── Desenvolvimento<br>  │   ├── ERP-Dev<br>  │   └── Database-Dev<br>  └── Compartilhado<br>      └── Networking</div>"
+        },
+        {
+          "title": "IAM: Policies, Groups e Dynamic Groups",
+          "content": "<p>O <strong>Identity and Access Management (IAM)</strong> da OCI controla quem pode acessar quais recursos e com quais permissoes. E o pilar de seguranca da plataforma.</p><p>Os principais componentes do IAM sao:</p><ul><li><strong>Users</strong>: contas individuais para pessoas que acessam a OCI</li><li><strong>Groups</strong>: colecoes de usuarios que compartilham as mesmas permissoes</li><li><strong>Policies</strong>: regras escritas em linguagem natural que definem permissoes</li><li><strong>Dynamic Groups</strong>: grupos cujos membros sao determinados por regras de correspondencia (matching rules), tipicamente usados para instancias de computacao e funcoes</li></ul><div class='info-box'><strong>Comparacao com EBS:</strong> No EBS, o controle de acesso era feito atraves de Responsibilities, Roles e Menus. Voce atribuia Responsibilities a usuarios, e cada Responsibility dava acesso a menus e funcoes especificos. Na OCI, o conceito e diferente: voce cria Groups, adiciona usuarios aos Groups e escreve Policies que concedem permissoes aos Groups sobre recursos em Compartments especificos. A granularidade e muito maior que no EBS.</div><p>As <strong>Policies</strong> usam uma sintaxe legivel em ingles:</p><div class='code-block'><div class='code-header'><span>OCI Policy Syntax</span></div>Allow group FinanceAdmins to manage all-resources in compartment Producao<br>Allow group Developers to use instances in compartment Desenvolvimento<br>Allow group Auditors to inspect all-resources in tenancy</div><p>Os verbos de permissao seguem uma hierarquia: <strong>inspect</strong> (listar) &lt; <strong>read</strong> (ler detalhes) &lt; <strong>use</strong> (utilizar) &lt; <strong>manage</strong> (controle total).</p><p><strong>Dynamic Groups</strong> sao essenciais para automacao. Por exemplo, voce pode criar um Dynamic Group que inclui todas as instancias de computacao em um compartment especifico, e depois criar uma Policy permitindo que essas instancias acessem um Object Storage bucket sem precisar de credenciais explicitas.</p><div class='code-block'><div class='code-header'><span>Dynamic Group Rule</span></div>All {instance.compartment.id = 'ocid1.compartment.oc1..exemplo123'}</div><div class='warning-box'><strong>Atencao:</strong> Policies na OCI seguem o principio de menor privilegio (least privilege). Por padrao, nenhum usuario tem acesso a nada alem do proprio perfil. Toda permissao deve ser explicitamente concedida via Policy. Isso e muito diferente do EBS, onde o SYSADMIN tinha acesso total por padrao.</div>"
+        },
+        {
+          "title": "Tenancy Setup e Hierarquia de Compartments",
+          "content": "<p>O setup inicial de uma Tenancy OCI e uma etapa critica que define a base de toda a sua operacao na nuvem Oracle. Uma configuracao bem planejada facilita a governanca, seguranca e gestao de custos a longo prazo.</p><p>Os passos essenciais para configurar uma Tenancy incluem:</p><ol><li><strong>Configurar Identity Domain</strong>: definir o dominio de identidade principal, integrar com provedores de identidade externos (IDCS, Azure AD, Okta) se necessario</li><li><strong>Criar hierarquia de Compartments</strong>: organizar recursos de forma logica e escalavel</li><li><strong>Definir Groups e Policies</strong>: estabelecer a estrutura de permissoes desde o inicio</li><li><strong>Configurar Cost Tracking</strong>: ativar tags de custo para rastrear gastos por projeto, departamento ou ambiente</li><li><strong>Habilitar Audit</strong>: ativar o servico de auditoria para rastrear todas as acoes na tenancy</li></ol><div class='info-box'><strong>Comparacao com EBS:</strong> O setup de uma Tenancy OCI e analogo ao processo de instalacao e configuracao inicial do Oracle EBS (Install, AutoConfig, configuracao de System Profile Options, etc.). No EBS, voce configurava o ambiente editando arquivos de configuracao do servidor, rodando scripts e definindo Profile Options via System Administrator. Na OCI, tudo e feito via Console ou API/CLI. O conceito de Profile Options do EBS nao existe na OCI — as configuracoes sao feitas via Policies e parametros de servico.</div><p>Uma <strong>Landing Zone</strong> e um padrao de arquitetura recomendado pela Oracle para configurar a Tenancy. A Oracle fornece o <strong>OCI Landing Zone</strong> como um conjunto de templates Terraform que criam automaticamente compartments, groups, policies, networking e seguranca seguindo boas praticas.</p><p>Para ambientes Oracle Cloud ERP, a Oracle gerencia a infraestrutura das aplicacoes SaaS automaticamente. Porem, se voce usa servicos PaaS/IaaS adicionais (como OIC, VBCS, ou extensoes customizadas), a configuracao da Tenancy se torna fundamental.</p><div class='key-point'>A Tenancy e o ponto central de toda a configuracao OCI. Planeje a hierarquia de compartments antes de criar qualquer recurso.</div>"
+        },
+        {
+          "title": "OCI CLI: Comandos Basicos",
+          "content": "<p>A <strong>OCI CLI (Command Line Interface)</strong> e uma ferramenta essencial para administradores e desenvolvedores que trabalham com a Oracle Cloud. Ela permite executar todas as operacoes disponiveis no Console via linha de comando, possibilitando automacao e scripting.</p><p>Para instalar a OCI CLI, voce pode usar o instalador oficial:</p><div class='code-block'><div class='code-header'><span>Instalacao OCI CLI (Windows/Mac/Linux)</span></div>bash -c \"$(curl -L https://raw.githubusercontent.com/oracle/oci-cli/master/scripts/install/install.sh)\"</div><p>Apos a instalacao, configure a CLI com suas credenciais:</p><div class='code-block'><div class='code-header'><span>Configuracao Inicial</span></div>oci setup config<br># Informe: User OCID, Tenancy OCID, Region, e gere um par de chaves API</div><p>Comandos uteis do dia a dia:</p><div class='code-block'><div class='code-header'><span>Comandos OCI CLI Essenciais</span></div># Listar compartments<br>oci iam compartment list --compartment-id &lt;tenancy-ocid&gt;<br><br># Listar instancias de computacao<br>oci compute instance list --compartment-id &lt;compartment-ocid&gt;<br><br># Listar usuarios<br>oci iam user list<br><br># Obter detalhes de uma instancia<br>oci compute instance get --instance-id &lt;instance-ocid&gt;<br><br># Listar regioes disponiveis<br>oci iam region list</div><div class='info-box'><strong>Comparacao com EBS:</strong> No EBS, a administracao via linha de comando era feita com ferramentas como ADCLI, adadmin, adpatch, adctrl, e scripts SQL*Plus. A OCI CLI substitui todas essas ferramentas com uma interface unificada. Enquanto no EBS voce usava 'adpatch' para aplicar patches e 'adadmin' para tarefas administrativas, na OCI voce usa 'oci' seguido do servico e da acao. A filosofia e semelhante, mas a OCI CLI e muito mais consistente e documentada.</div><p>A OCI CLI tambem suporta o formato de saida em JSON, table ou text, facilitando a integracao com scripts:</p><div class='code-block'><div class='code-header'><span>Formatos de Saida</span></div>oci iam compartment list --output table<br>oci iam compartment list --output json --query 'data[*].{Nome:name, ID:id}'</div><div class='key-point'>A OCI CLI e indispensavel para automacao. Domine os comandos basicos de IAM e Compute para ser produtivo rapidamente.</div>"
+        },
+        {
+          "title": "Networking Basico: Virtual Cloud Network (VCN)",
+          "content": "<p>A <strong>Virtual Cloud Network (VCN)</strong> e o componente fundamental de networking na OCI. E uma rede virtual privada que voce define na nuvem, similar a uma rede corporativa tradicional, mas gerenciada como software.</p><p>Componentes principais de uma VCN:</p><ul><li><strong>Subnets</strong>: subdivisoes da VCN, podem ser publicas (acessiveis pela internet) ou privadas</li><li><strong>Route Tables</strong>: definem para onde o trafego de rede e direcionado</li><li><strong>Security Lists / NSG</strong>: funcionam como firewalls virtuais controlando trafego de entrada e saida</li><li><strong>Internet Gateway</strong>: permite acesso a internet para subnets publicas</li><li><strong>NAT Gateway</strong>: permite que recursos em subnets privadas acessem a internet sem serem diretamente acessiveis</li><li><strong>Service Gateway</strong>: acesso privado aos servicos Oracle (Object Storage, etc.) sem trafego pela internet</li></ul><div class='info-box'><strong>Comparacao com EBS:</strong> No ambiente EBS on-premises, a rede era gerenciada pela equipe de infraestrutura com switches, VLANs, firewalls fisicos e load balancers. Voce configurava o tnsnames.ora para conectividade de banco de dados e usava httpd.conf para o Apache Web Server. Na OCI, tudo isso e virtualizado: VCNs substituem as VLANs, Security Lists substituem os firewalls, e Load Balancers sao servicos gerenciados. A grande vantagem e que voce pode criar e destruir redes inteiras em minutos, algo impossivel no mundo on-premises do EBS.</div><p>Para criar uma VCN basica via Console:</p><ol><li>Acesse Networking &gt; Virtual Cloud Networks</li><li>Clique em 'Start VCN Wizard' para uma configuracao guiada</li><li>Escolha 'VCN with Internet Connectivity' para um setup simples</li><li>Defina o CIDR block (ex: 10.0.0.0/16)</li><li>O wizard cria automaticamente subnets, gateways e route tables</li></ol><div class='code-block'><div class='code-header'><span>Criar VCN via CLI</span></div>oci network vcn create \\<br>  --compartment-id &lt;compartment-ocid&gt; \\<br>  --cidr-blocks '[\"10.0.0.0/16\"]' \\<br>  --display-name \"VCN-Producao\" \\<br>  --dns-label \"vcnprod\"</div><div class='warning-box'><strong>Atencao:</strong> Para Oracle Cloud ERP (SaaS), a Oracle gerencia toda a rede. Voce so precisa configurar VCNs se usar servicos IaaS/PaaS adicionais ou se precisar de conectividade VPN/FastConnect com seu data center.</div>"
+        },
+        {
+          "title": "OCI vs Oracle Cloud Applications: Entendendo as Camadas",
+          "content": "<p>Um ponto de confusao comum e a diferenca entre <strong>Oracle Cloud Infrastructure (OCI)</strong> e <strong>Oracle Cloud Applications</strong>. Embora ambos facam parte do ecossistema Oracle Cloud, sao camadas distintas com propositos diferentes.</p><p><strong>Oracle Cloud Infrastructure (OCI)</strong> e a camada de infraestrutura (IaaS/PaaS):</p><ul><li>Computacao (VMs, Bare Metal, Containers)</li><li>Armazenamento (Block, Object, File Storage)</li><li>Networking (VCN, Load Balancer, DNS)</li><li>Banco de Dados (Autonomous DB, DB Systems)</li><li>Servicos de plataforma (OIC, VBCS, Functions)</li></ul><p><strong>Oracle Cloud Applications</strong> e a camada de aplicacoes (SaaS):</p><ul><li>Oracle Fusion Cloud ERP (Financials, Procurement, Projects)</li><li>Oracle Fusion Cloud HCM (Human Capital Management)</li><li>Oracle Fusion Cloud SCM (Supply Chain Management)</li><li>Oracle Fusion Cloud CX (Customer Experience)</li></ul><div class='info-box'><strong>Comparacao com EBS:</strong> No mundo EBS, infraestrutura e aplicacao eram inseparaveis. Voce instalava o Oracle Database, o Application Server (OAS/WebLogic) e o EBS em servidores que voce gerenciava. O DBA e o Apps DBA cuidavam de tudo. No Oracle Cloud, a Oracle separou as responsabilidades: a OCI e a infraestrutura (o equivalente aos seus servidores e rede), e o Oracle Cloud Applications e a aplicacao (o equivalente ao EBS). No modelo SaaS, a Oracle gerencia ambas as camadas para voce. Isso elimina as funcoes tradicionais de Apps DBA e grande parte do trabalho do sysadmin EBS.</div><p>Na pratica, quando voce contrata o Oracle Cloud ERP (SaaS), a Oracle cuida de:</p><ul><li>Provisionamento e gerenciamento da infraestrutura</li><li>Patches e atualizacoes trimestrais (quarterly updates)</li><li>Backup e disaster recovery</li><li>Monitoramento e performance</li><li>Seguranca da infraestrutura</li></ul><p>Voce, como cliente, e responsavel por:</p><ul><li>Configuracao funcional do ERP</li><li>Gestao de usuarios e seguranca aplicacional</li><li>Extensoes e personalizacoes (usando ferramentas aprovadas)</li><li>Integracao com outros sistemas</li><li>Testes de regressao antes dos updates trimestrais</li></ul><div class='key-point'>OCI = Infraestrutura (servidores, rede, storage). Oracle Cloud Applications = Software (ERP, HCM, SCM). No modelo SaaS, a Oracle gerencia a OCI por voce, mas voce e responsavel pela configuracao das aplicacoes.</div>"
+        }
+      ],
+      "keyPoints": [
+        "A OCI e a plataforma de infraestrutura Oracle Cloud, organizada em Regioes, Availability Domains e Compartments. Compartments organizam recursos e controlam acesso.",
+        "O IAM da OCI usa Policies escritas em linguagem natural para conceder permissoes a Groups sobre recursos em Compartments. O principio de menor privilegio e aplicado por padrao.",
+        "A OCI CLI permite automacao de todas as operacoes via linha de comando, substituindo ferramentas EBS como adpatch, adadmin e scripts SQL*Plus.",
+        "VCNs sao redes virtuais na OCI que substituem a infraestrutura fisica de rede do ambiente EBS on-premises. Para SaaS (Cloud ERP), a Oracle gerencia a rede.",
+        "OCI (infraestrutura) e Oracle Cloud Applications (SaaS/ERP) sao camadas distintas. No modelo SaaS, a Oracle gerencia a infraestrutura, eliminando o papel tradicional do Apps DBA."
+      ],
+      "practicalExercises": [
+        "Acesse o OCI Console (cloud.oracle.com) com uma conta Free Tier. Navegue pelas opcoes do menu principal, identifique os servicos de Compute, Networking, Storage e Identity. Compare a organizacao do Console com o EBS System Administrator responsibility.",
+        "Crie uma hierarquia de compartments simulando um ambiente corporativo: Root > Producao (com sub-compartments ERP e Database) e Desenvolvimento. Em seguida, crie um Group chamado 'ERPAdmins' e escreva uma Policy permitindo que esse grupo gerencie recursos no compartment Producao.",
+        "Instale a OCI CLI no seu computador, configure com 'oci setup config' e execute os comandos: 'oci iam region list', 'oci iam compartment list' e 'oci iam user list'. Compare a experiencia com o uso de ferramentas de linha de comando do EBS (adadmin, adpatch).",
+        "Crie uma VCN usando o VCN Wizard no OCI Console com CIDR 10.0.0.0/16. Explore os componentes criados automaticamente (subnets, route tables, security lists, gateways). Documente as diferencas entre configurar rede na OCI versus configurar rede para um ambiente EBS on-premises."
+      ]
+    },
+    "quiz": [
+      {
+        "question": "O que e um Compartment na OCI e qual sua funcao principal?",
+        "options": [
+          "Um container logico que organiza e isola recursos, controlando acesso via policies",
+          "Um servidor fisico dedicado dentro de um data center Oracle",
+          "Um tipo de maquina virtual otimizada para Oracle Database",
+          "Um servico de backup automatico da OCI"
+        ],
+        "correctIndex": 0,
+        "explanation": "Compartments sao containers logicos na OCI usados para organizar recursos e controlar acesso. Eles funcionam como pastas em um sistema de arquivos e permitem aplicar Policies de seguranca. No EBS, nao existia um conceito equivalente direto — o mais proximo seria a separacao por Responsibilities e Operating Units."
+      },
+      {
+        "question": "Qual a sintaxe correta de uma Policy OCI para permitir que o grupo 'FinAdmins' gerencie todos os recursos no compartment 'Financeiro'?",
+        "options": [
+          "Grant FinAdmins full-access on Financeiro",
+          "Allow group FinAdmins to manage all-resources in compartment Financeiro",
+          "Permit group FinAdmins manage all in compartment Financeiro",
+          "Set permission FinAdmins = manage on Financeiro"
+        ],
+        "correctIndex": 1,
+        "explanation": "A sintaxe de Policies OCI segue o padrao: Allow group <nome-grupo> to <verbo> <recurso> in compartment <nome-compartment>. Os verbos disponiveis sao: inspect, read, use e manage (em ordem crescente de permissao). Isso e muito diferente do EBS onde permissoes eram atribuidas via Responsibilities e Function Security."
+      },
+      {
+        "question": "No contexto de IAM da OCI, qual a hierarquia correta de verbos de permissao (do menor para o maior privilegio)?",
+        "options": [
+          "read < inspect < use < manage",
+          "inspect < read < use < manage",
+          "use < read < inspect < manage",
+          "inspect < use < read < manage"
+        ],
+        "correctIndex": 1,
+        "explanation": "A hierarquia correta e: inspect (listar recursos) < read (ler detalhes) < use (utilizar/operar) < manage (controle total, incluindo criar e deletar). Cada nivel inclui as permissoes dos niveis inferiores. No EBS, as permissoes eram mais granulares por funcao/menu, sem essa hierarquia clara de verbos."
+      },
+      {
+        "question": "Qual a principal diferenca entre OCI (Oracle Cloud Infrastructure) e Oracle Cloud Applications?",
+        "options": [
+          "OCI e apenas para banco de dados, enquanto Cloud Applications e para todas as outras funcoes",
+          "OCI e a camada de infraestrutura (IaaS/PaaS) e Cloud Applications e a camada de software (SaaS) como ERP, HCM, SCM",
+          "OCI e a versao antiga e Cloud Applications e a versao nova da mesma plataforma",
+          "Nao ha diferenca, sao nomes diferentes para o mesmo produto"
+        ],
+        "correctIndex": 1,
+        "explanation": "OCI e a plataforma de infraestrutura (computacao, rede, storage, banco de dados) enquanto Oracle Cloud Applications sao as aplicacoes SaaS (ERP, HCM, SCM, CX) que rodam sobre a OCI. No mundo EBS, essas camadas eram inseparaveis — voce gerenciava tanto a infraestrutura quanto a aplicacao."
+      },
+      {
+        "question": "O que e um Dynamic Group na OCI e para que serve?",
+        "options": [
+          "Um grupo de usuarios que muda automaticamente com base em horario de trabalho",
+          "Um grupo cujos membros sao determinados por matching rules, tipicamente usado para instancias de computacao e funcoes serverless",
+          "Um grupo que e criado e deletado automaticamente pelo sistema",
+          "Um grupo de compartments que se reorganiza dinamicamente"
+        ],
+        "correctIndex": 1,
+        "explanation": "Dynamic Groups sao grupos cujos membros sao determinados automaticamente por regras de correspondencia (matching rules) em vez de serem adicionados manualmente. Sao essenciais para automacao, permitindo que instancias de computacao e funcoes serverless acessem recursos OCI via policies sem credenciais explicitas. No EBS, nao existia conceito similar."
+      },
+      {
+        "question": "Qual componente de networking da OCI e equivalente a um firewall virtual, controlando trafego de entrada e saida?",
+        "options": [
+          "Internet Gateway",
+          "Route Table",
+          "Security List / Network Security Group (NSG)",
+          "NAT Gateway"
+        ],
+        "correctIndex": 2,
+        "explanation": "Security Lists e Network Security Groups (NSGs) funcionam como firewalls virtuais na OCI, controlando o trafego de rede de entrada (ingress) e saida (egress) com regras baseadas em protocolo, porta e endereco IP. No EBS on-premises, essa funcao era desempenhada por firewalls fisicos ou virtuais gerenciados pela equipe de infraestrutura."
+      },
+      {
+        "question": "Qual comando OCI CLI e usado para configurar a CLI pela primeira vez?",
+        "options": [
+          "oci init config",
+          "oci setup config",
+          "oci configure setup",
+          "oci iam setup"
+        ],
+        "correctIndex": 1,
+        "explanation": "O comando 'oci setup config' inicia o assistente de configuracao interativo que solicita User OCID, Tenancy OCID, Regiao e gera um par de chaves API. E o primeiro comando executado apos a instalacao da CLI. No EBS, a configuracao equivalente envolvia editar arquivos como tnsnames.ora, dbc files e variaveis de ambiente."
+      },
+      {
+        "question": "No modelo SaaS do Oracle Cloud ERP, qual dessas responsabilidades NAO e do cliente?",
+        "options": [
+          "Configuracao funcional do ERP",
+          "Gestao de usuarios e seguranca aplicacional",
+          "Aplicacao de patches e atualizacoes de infraestrutura",
+          "Testes de regressao antes dos updates trimestrais"
+        ],
+        "correctIndex": 2,
+        "explanation": "No modelo SaaS, a Oracle e responsavel por toda a infraestrutura, incluindo patches, atualizacoes, backup e disaster recovery. O cliente e responsavel pela configuracao funcional, gestao de usuarios, extensoes, integracoes e testes. Isso e uma mudanca radical em relacao ao EBS, onde o cliente (ou seu parceiro) era responsavel por tudo, incluindo patches (adpatch/opatch)."
+      },
+      {
+        "question": "Qual e o numero maximo de niveis de profundidade permitido na hierarquia de Compartments da OCI?",
+        "options": [
+          "3 niveis",
+          "4 niveis",
+          "6 niveis",
+          "Ilimitado"
+        ],
+        "correctIndex": 2,
+        "explanation": "A hierarquia de Compartments na OCI permite ate 6 niveis de profundidade. Policies aplicadas a um compartment pai sao herdadas pelos compartments filhos. E recomendado planejar a hierarquia antes de criar recursos para evitar reorganizacoes futuras."
+      },
+      {
+        "question": "A regiao OCI localizada no Brasil, especificamente em Vinhedo (SP), e identificada por qual codigo?",
+        "options": [
+          "br-saopaulo-1",
+          "sa-vinhedo-1",
+          "br-vinhedo-1",
+          "latam-brazil-1"
+        ],
+        "correctIndex": 1,
+        "explanation": "A regiao OCI no Brasil e identificada como 'sa-vinhedo-1' (South America - Vinhedo). Ela e particularmente importante para clientes brasileiros que precisam atender requisitos de residencia de dados (LGPD) mantendo seus dados em territorio nacional."
+      }
+    ]
+  },
+  "2": {
+    "id": 2,
+    "title": "Oracle Cloud ERP - Visao Geral e Navegacao",
+    "description": "Arquitetura Fusion Cloud ERP, navegacao, Setup and Maintenance, Implementation Projects, Sandboxes, Release Updates",
+    "estimatedTime": "3h",
+    "ebsEquivalent": "EBS Navigator, System Setup, Operating Units",
+    "lesson": {
+      "sections": [
+        {
+          "title": "Arquitetura Oracle Fusion Cloud ERP",
+          "content": "<p>O <strong>Oracle Fusion Cloud ERP</strong> e a solucao SaaS de ERP da Oracle, construida desde o inicio como uma aplicacao nativa em nuvem. Diferente do EBS, que foi desenvolvido como software on-premises e depois adaptado para cloud, o Fusion foi projetado com arquitetura multi-tenant, interface moderna e atualizacoes continuas.</p><p>A arquitetura do Fusion Cloud ERP e composta por varias camadas:</p><ul><li><strong>Camada de Apresentacao</strong>: interface web responsiva baseada em Oracle ADF (Application Development Framework) e Oracle JET (JavaScript Extension Toolkit)</li><li><strong>Camada de Negocios</strong>: logica de aplicacao implementada em Java/ADF, com servicos REST e SOAP expostos para integracoes</li><li><strong>Camada de Dados</strong>: Oracle Database com modelo de dados otimizado para multi-tenancy</li><li><strong>Camada de Integracao</strong>: Oracle Integration Cloud (OIC) como ferramenta principal de integracao</li></ul><div class='info-box'><strong>Comparacao com EBS:</strong> O EBS usava Oracle Forms (cliente-servidor com Java Applet no navegador), Oracle Reports para relatorios, e Oracle Workflow para automacao de processos. No Fusion, Oracle Forms foi substituido por paginas ADF/JET responsivas, Oracle Reports por BI Publisher (OTBI/BIP), e Oracle Workflow por BPM (Business Process Management). A mudanca mais impactante para usuarios EBS e a transicao de Forms para uma interface web moderna — nao existem mais os formularios tradicionais com menus File/Edit/View.</div><p>Os principais modulos do Fusion Cloud ERP incluem:</p><ul><li><strong>Financials</strong>: General Ledger, Accounts Payable, Accounts Receivable, Fixed Assets, Cash Management</li><li><strong>Procurement</strong>: Purchasing, Self-Service Procurement, Supplier Management</li><li><strong>Project Portfolio Management</strong>: Project Costing, Project Billing, Grants Management</li><li><strong>Risk Management</strong>: Advanced Controls, Financial Reporting Compliance</li></ul><p>Cada modulo e chamado de <strong>Offering</strong> no contexto de configuracao do Fusion.</p>"
+        },
+        {
+          "title": "Navegacao: Home Page, Navigator e Springboard",
+          "content": "<p>A navegacao no Oracle Fusion Cloud ERP e completamente diferente do EBS. Em vez de um Navigator com arvore de menus, o Fusion usa uma abordagem baseada em <strong>Home Page</strong>, <strong>Navigator</strong> lateral e <strong>Springboard</strong>.</p><p>A <strong>Home Page</strong> e a tela inicial apos o login. Ela apresenta:</p><ul><li><strong>Infolets</strong>: paineis visuais com KPIs e metricas em tempo real (semelhantes a dashboards)</li><li><strong>Springboard</strong>: grade de icones que agrupam funcionalidades por area (equivalente ao menu principal)</li><li><strong>Quick Actions</strong>: atalhos para tarefas frequentes</li><li><strong>Watchlist</strong>: itens que requerem atencao do usuario</li></ul><div class='info-box'><strong>Comparacao com EBS:</strong> No EBS, apos o login voce via o Navigator (arvore de menus a esquerda) com Responsibilities no topo. Voce precisava expandir menus como: General Ledger > Journals > Enter Journals. No Fusion, a navegacao e por icones e busca. Por exemplo, para lançar um diario, voce pode: (1) clicar no icone 'General Accounting' no Springboard, (2) usar o Navigator lateral, ou (3) simplesmente digitar 'Create Journal' na barra de busca global. A busca global e provavelmente a forma mais rapida de navegar — algo que nao existia no EBS.</div><p>O <strong>Navigator</strong> (icone de hamburguer no canto superior esquerdo) abre um menu lateral com todas as funcionalidades organizadas por modulo. E o mais proximo do Navigator do EBS, mas com uma organizacao diferente.</p><p>A <strong>barra de busca global</strong> (lupa no topo da pagina) permite buscar:</p><ul><li>Paginas e funcionalidades (ex: 'Create Journal', 'Manage Suppliers')</li><li>Registros transacionais (ex: numero de nota fiscal, nome de fornecedor)</li><li>Tarefas de setup (ex: 'Manage Chart of Accounts')</li></ul><div class='key-point'>Dica pratica: Acostume-se a usar a barra de busca global para navegar. E muito mais rapido que percorrer menus, especialmente quando voce ja sabe o nome da funcionalidade que precisa.</div>"
+        },
+        {
+          "title": "Setup and Maintenance: Offerings, Functional Areas e Task Lists",
+          "content": "<p>O <strong>Setup and Maintenance</strong> e a area central de configuracao do Oracle Fusion Cloud ERP. Toda a parametrizacao do sistema e feita a partir desta funcionalidade, acessivel pelo Navigator > Setup and Maintenance.</p><p>A estrutura de configuracao segue uma hierarquia de tres niveis:</p><ol><li><strong>Offerings</strong>: representam os modulos de negocio contratados (ex: Financials, Procurement, HCM). Cada Offering agrupa todas as configuracoes relacionadas a um modulo.</li><li><strong>Functional Areas</strong>: subdivisoes dentro de um Offering que agrupam configuracoes por area funcional (ex: dentro de Financials: General Ledger, Payables, Receivables, Fixed Assets).</li><li><strong>Tasks / Task Lists</strong>: tarefas individuais de configuracao dentro de cada Functional Area (ex: Manage Chart of Accounts, Define Accounting Calendar, Set Up Ledger).</li></ol><div class='info-box'><strong>Comparacao com EBS:</strong> No EBS, a configuracao era dispersa em varios lugares: System Administrator responsibility para configs de sistema, funcionalidades especificas de cada modulo para configs funcionais, Profile Options para parametros, e Lookups para listas de valores. No Fusion, tudo e centralizado no Setup and Maintenance. O conceito mais proximo no EBS seria o 'Functional Administrator' responsibility, mas no Fusion a organizacao e muito mais estruturada e guiada. As Task Lists do Fusion funcionam como checklists de implementacao — algo que no EBS voce precisava montar manualmente ou usar documentos do Oracle Unified Method (OUM).</div><p>Para acessar o Setup and Maintenance:</p><ol><li>Clique no Navigator (icone hamburguer)</li><li>Em 'Tools', selecione 'Setup and Maintenance'</li><li>Selecione o Offering desejado (ex: Financials)</li><li>Navegue pelas Functional Areas e Tasks</li></ol><p>Cada Task pode ter um dos seguintes status: Not Started, In Progress, ou Completed. Isso permite acompanhar o progresso da implementacao de forma visual.</p><div class='warning-box'><strong>Importante:</strong> Diferente do EBS onde qualquer SYSADMIN podia alterar configuracoes a qualquer momento, no Fusion as configuracoes do Setup and Maintenance sao controladas por roles e privileges especificos. Certifique-se de que seu usuario tem os roles corretos antes de tentar configurar.</div>"
+        },
+        {
+          "title": "Implementation Projects",
+          "content": "<p><strong>Implementation Projects</strong> sao uma funcionalidade exclusiva do Oracle Fusion Cloud que nao existia no EBS. Eles permitem organizar, rastrear e gerenciar todo o trabalho de configuracao de uma implementacao ou de mudancas significativas no sistema.</p><p>Um Implementation Project agrupa um conjunto de Task Lists e Tasks do Setup and Maintenance em um projeto coeso, permitindo:</p><ul><li>Atribuir tarefas a usuarios ou equipes especificos</li><li>Acompanhar o progresso de cada tarefa (Not Started, In Progress, Complete)</li><li>Documentar notas e decisoes de configuracao</li><li>Exportar e importar configuracoes entre ambientes (usando Configuration Packages)</li></ul><div class='info-box'><strong>Comparacao com EBS:</strong> No EBS, nao existia um mecanismo nativo para gerenciar o progresso da implementacao. As equipes usavam planilhas, documentos Word ou ferramentas externas (como MS Project) para rastrear quais configuracoes ja tinham sido feitas. No Fusion, os Implementation Projects fornecem essa funcionalidade nativamente dentro do sistema. Alem disso, a capacidade de exportar configuracoes como 'Configuration Packages' e revolucionaria — no EBS, migrar configuracoes entre ambientes exigia scripts SQL, FNDLOAD, ou ferramentas como XDO Publisher para mover setups.</div><p>Para criar um Implementation Project:</p><ol><li>Acesse Setup and Maintenance</li><li>Clique em 'Manage Implementation Projects'</li><li>Crie um novo projeto e selecione os Offerings desejados</li><li>O sistema gera automaticamente as Task Lists relevantes</li><li>Atribua responsaveis e prazos para cada tarefa</li></ol><p><strong>Configuration Packages</strong> permitem exportar um conjunto de configuracoes de um ambiente (ex: Development) e importar em outro (ex: Production). Isso garante consistencia entre ambientes e rastreabilidade das mudancas.</p><div class='key-point'>Sempre use Implementation Projects para organizar configuracoes, mesmo para mudancas pequenas. Isso cria um historico auditavel e facilita a replicacao entre ambientes.</div>"
+        },
+        {
+          "title": "Sandbox: Ambiente Seguro para Configuracoes",
+          "content": "<p>O conceito de <strong>Sandbox</strong> no Oracle Fusion Cloud e uma das inovacoes mais importantes para quem vem do mundo EBS. Um Sandbox e um ambiente isolado e temporario onde voce pode fazer configuracoes e testa-las sem afetar os demais usuarios do sistema.</p><p>Tipos de configuracoes que podem ser feitas em Sandbox:</p><ul><li><strong>Page Layout</strong>: personalizar layouts de paginas (mostrar/ocultar campos, reordenar secoes)</li><li><strong>Flexfields</strong>: configurar Descriptive Flexfields (DFF) e Extensible Flexfields (EFF)</li><li><strong>Application Composer</strong>: criar campos customizados, objetos, logica de negocios</li><li><strong>Security</strong>: testar novas configuracoes de roles e privileges</li><li><strong>BI Reports</strong>: desenvolver e testar relatorios</li></ul><div class='info-box'><strong>Comparacao com EBS:</strong> No EBS, nao existia conceito de Sandbox. Qualquer personalizacao (Personalizations via Forms Personalization, Custom.pll, Workflows) era feita diretamente no ambiente e afetava todos os usuarios imediatamente. Se algo desse errado, o rollback era manual e complexo. No Fusion, o Sandbox permite que voce faca alteracoes em isolamento total, teste com calma, e so publique (Publish) quando estiver satisfeito. Se nao gostar do resultado, basta deletar o Sandbox sem nenhum impacto. E como ter um 'branch' de configuracao, similar ao conceito de branches no Git.</div><p>Ciclo de vida de um Sandbox:</p><ol><li><strong>Criar</strong>: defina um nome e selecione quais tipos de configuracao serao incluidos</li><li><strong>Ativar</strong>: entre no Sandbox (uma barra amarela aparece no topo da tela indicando que voce esta em um Sandbox)</li><li><strong>Configurar e Testar</strong>: faca suas alteracoes e teste</li><li><strong>Publicar</strong>: aplique as alteracoes ao ambiente principal (disponivel para todos os usuarios)</li><li><strong>Deletar</strong>: descarte as alteracoes se nao quiser publica-las</li></ol><div class='warning-box'><strong>Atencao:</strong> Apenas um Sandbox pode estar ativo por vez para cada usuario. Alem disso, quando um Sandbox e publicado, pode haver conflitos com outros Sandboxes que estejam sendo desenvolvidos simultaneamente. Coordene com a equipe antes de publicar.</div>"
+        },
+        {
+          "title": "Release Updates: Atualizacoes Trimestrais vs Patching EBS",
+          "content": "<p>Uma das mudancas mais significativas na transicao do EBS para o Oracle Cloud ERP e o modelo de atualizacoes. O Fusion Cloud recebe <strong>atualizacoes trimestrais obrigatorias</strong> (Quarterly Updates) que sao aplicadas automaticamente pela Oracle.</p><p>O calendario de updates segue um padrao previsivel:</p><ul><li><strong>Update 25A</strong>: Janeiro 2025</li><li><strong>Update 25B</strong>: Abril 2025</li><li><strong>Update 25C</strong>: Julho 2025</li><li><strong>Update 25D</strong>: Outubro 2025</li></ul><p>Cada update pode incluir:</p><ul><li><strong>Novas funcionalidades</strong> (opt-in ou automaticas)</li><li><strong>Melhorias em funcionalidades existentes</strong></li><li><strong>Correcoes de bugs</strong></li><li><strong>Atualizacoes de seguranca</strong></li></ul><div class='info-box'><strong>Comparacao com EBS:</strong> No EBS, patches eram totalmente controlados pelo cliente. Voce decidia quando e quais patches aplicar (CPU/PSU para seguranca, one-off patches para bugs, Release Update Packs para funcionalidades). O processo envolvia adpatch/opatch, downtime planejado, e extensos testes de regressao. No Fusion Cloud, voce NAO tem essa opcao — os updates sao obrigatorios e aplicados pela Oracle no ambiente de Producao apos serem disponibilizados no ambiente de Teste. A grande vantagem e que voce sempre esta na versao mais recente; a desvantagem e que voce DEVE testar cada update e adaptar personalizacoes que possam ser afetadas.</div><p>O processo de update no Fusion Cloud segue este fluxo:</p><ol><li>Oracle aplica o update no ambiente de <strong>Test (POD2)</strong></li><li>Voce tem um periodo (geralmente 4 semanas) para testar no ambiente de Test</li><li>Oracle aplica o update no ambiente de <strong>Production (POD1)</strong></li><li>Voce valida o ambiente de Production</li></ol><p>Para gerenciar updates, use a <strong>Readiness page</strong> no Cloud Customer Connect, que lista todas as novas funcionalidades com descricao, impacto e se sao opt-in ou obrigatorias.</p><div class='warning-box'><strong>Importante:</strong> Diferente do EBS onde voce podia ficar anos sem aplicar patches (pratica comum, porem nao recomendada), no Fusion os updates sao inevitaveis. Isso exige que sua equipe tenha um processo de teste de regressao continuo e bem definido. Personalizacoes feitas fora dos metodos suportados (Application Composer, Page Composer, Flexfields) podem quebrar nos updates.</div>"
+        },
+        {
+          "title": "Roles, Data Security e Personalizacao no Fusion",
+          "content": "<p>O modelo de seguranca do Oracle Fusion Cloud ERP e significativamente diferente do EBS e merece atencao especial de quem esta fazendo a transicao.</p><p>No Fusion, a seguranca e baseada em <strong>RBAC (Role-Based Access Control)</strong> com tres camadas:</p><ul><li><strong>Job Roles</strong>: roles de alto nivel que representam cargos (ex: Accounts Payable Manager, General Accountant)</li><li><strong>Duty Roles</strong>: agrupam privileges relacionados a uma funcao de negocio (ex: Manage Supplier Invoices)</li><li><strong>Privileges</strong>: permissoes atomicas para acoes especificas (ex: Create Invoice, Approve Invoice)</li></ul><div class='info-box'><strong>Comparacao com EBS:</strong> No EBS, a seguranca era baseada em Responsibilities > Menus > Functions/Forms. Voce criava Responsibilities, associava menus que continham funcoes e forms, e atribuia essas Responsibilities a usuarios. Alem disso, havia Function Security (acesso a funcionalidades) e Data Security (acesso a dados via Multi-Org/Operating Units). No Fusion, Responsibilities foram substituidas por Roles, Menus por Duty Roles, e Functions por Privileges. A Data Security no Fusion usa o conceito de Data Roles que combinam Job Roles com acesso a dados especificos (Business Units, Ledgers, etc.).</div><p><strong>Data Security</strong> no Fusion controla quais dados um usuario pode ver e manipular:</p><ul><li><strong>Business Unit</strong>: determina a qual unidade de negocio o usuario tem acesso</li><li><strong>Ledger</strong>: controla acesso a livros contabeis especificos</li><li><strong>Data Access Sets</strong>: define combinacoes de acesso a dados para GL</li></ul><p>Para personalizar paginas no Fusion, existem ferramentas especificas:</p><ul><li><strong>Page Composer</strong>: reposicionar, ocultar ou mostrar campos em paginas existentes</li><li><strong>Application Composer</strong>: criar novos campos, objetos e logica de negocios</li><li><strong>HCM Experience Design Studio</strong>: personalizar fluxos de HCM</li></ul><div class='key-point'>No Fusion, NUNCA personalize modificando codigo diretamente. Use sempre as ferramentas suportadas (Page Composer, Application Composer, Flexfields). Personalizacoes nao suportadas serao sobrescritas nos updates trimestrais.</div>"
+        }
+      ],
+      "keyPoints": [
+        "O Fusion Cloud ERP usa interface web moderna (ADF/JET) em vez de Oracle Forms. A navegacao e baseada em Home Page com Springboard, Navigator lateral e busca global — muito diferente do Navigator por arvore de menus do EBS.",
+        "Setup and Maintenance centraliza toda a configuracao em uma hierarquia de Offerings > Functional Areas > Tasks, substituindo a configuracao dispersa do EBS entre System Administrator, modulos individuais e Profile Options.",
+        "Implementation Projects permitem organizar, rastrear e exportar configuracoes entre ambientes (Configuration Packages), eliminando a necessidade de scripts FNDLOAD e SQL que eram comuns no EBS.",
+        "Sandboxes permitem configurar e testar em isolamento antes de publicar para todos os usuarios — um recurso que nao existia no EBS, onde qualquer alteracao impactava o ambiente imediatamente.",
+        "Updates trimestrais sao obrigatorios e automaticos no Fusion Cloud, ao contrario do EBS onde o cliente controlava totalmente o ciclo de patches. Isso exige um processo de teste de regressao continuo."
+      ],
+      "practicalExercises": [
+        "Faca login no Oracle Fusion Cloud ERP (ambiente de demonstracao ou sandbox). Explore a Home Page identificando: Springboard (icones), Infolets, Navigator (menu hamburguer) e barra de busca global. Use a busca para encontrar as funcionalidades 'Create Journal', 'Manage Suppliers' e 'Setup and Maintenance'. Compare a experiencia com o Navigator do EBS.",
+        "Acesse Setup and Maintenance e explore o Offering 'Financials'. Navegue pelas Functional Areas (General Ledger, Payables, Receivables) e identifique as principais Tasks de cada area. Anote quais Tasks correspondem a configuracoes que voce ja conhece do EBS (ex: Define Set of Books = Setup Ledger).",
+        "Crie um Implementation Project para o Offering 'Financials'. Selecione as Task Lists de General Ledger e Payables. Explore as tarefas geradas automaticamente, atribua responsaveis fictcios e marque algumas como 'In Progress'. Exporte o projeto como Configuration Package.",
+        "Crie um Sandbox, ative-o e faca uma personalizacao simples em uma pagina usando Page Composer (ex: ocultar um campo na pagina de Create Journal). Teste a personalizacao, depois delete o Sandbox sem publicar. Observe como o ambiente volta ao estado original."
+      ]
+    },
+    "quiz": [
+      {
+        "question": "Qual framework de interface substitui o Oracle Forms no Oracle Fusion Cloud ERP?",
+        "options": [
+          "Oracle APEX (Application Express)",
+          "Oracle ADF (Application Development Framework) e Oracle JET",
+          "Oracle Visual Builder Cloud Service (VBCS) exclusivamente",
+          "SAP Fiori adaptado para Oracle"
+        ],
+        "correctIndex": 1,
+        "explanation": "O Oracle Fusion Cloud ERP usa Oracle ADF (Application Development Framework) e Oracle JET (JavaScript Extension Toolkit) para sua interface web. Isso substitui completamente o Oracle Forms usado no EBS. A interface e responsiva, baseada em navegador e nao requer plugins Java."
+      },
+      {
+        "question": "No Setup and Maintenance do Fusion, qual e a hierarquia correta de organizacao das configuracoes?",
+        "options": [
+          "Tasks > Functional Areas > Offerings",
+          "Offerings > Task Lists > Functional Areas",
+          "Offerings > Functional Areas > Tasks",
+          "Modules > Sub-modules > Configurations"
+        ],
+        "correctIndex": 2,
+        "explanation": "A hierarquia correta e: Offerings (modulos como Financials, Procurement) > Functional Areas (subdivisoes como GL, AP, AR) > Tasks (configuracoes individuais como Define Ledger, Manage Chart of Accounts). No EBS, nao havia essa organizacao hierarquica — as configuracoes eram dispersas por diferentes responsibilities e menus."
+      },
+      {
+        "question": "Qual recurso do Fusion Cloud permite fazer configuracoes em isolamento sem afetar outros usuarios?",
+        "options": [
+          "Implementation Project",
+          "Configuration Package",
+          "Sandbox",
+          "Test Environment"
+        ],
+        "correctIndex": 2,
+        "explanation": "O Sandbox e um ambiente isolado e temporario onde voce pode fazer configuracoes e testa-las sem impactar outros usuarios. Apos testar, voce pode publicar (aplicar ao ambiente principal) ou deletar (descartar). No EBS, nao existia esse conceito — qualquer personalizacao afetava o ambiente imediatamente."
+      },
+      {
+        "question": "Com que frequencia o Oracle Fusion Cloud ERP recebe updates obrigatorios?",
+        "options": [
+          "Mensalmente",
+          "Trimestralmente (a cada 3 meses)",
+          "Semestralmente (a cada 6 meses)",
+          "Anualmente"
+        ],
+        "correctIndex": 1,
+        "explanation": "O Fusion Cloud recebe atualizacoes trimestrais obrigatorias (Quarterly Updates), identificadas por ano e letra (ex: 25A, 25B, 25C, 25D). Diferente do EBS onde o cliente decidia quando aplicar patches, no Fusion os updates sao automaticos e inevitaveis."
+      },
+      {
+        "question": "Qual funcionalidade do Fusion Cloud substitui o uso de FNDLOAD e scripts SQL para migrar configuracoes entre ambientes?",
+        "options": [
+          "Sandbox Export",
+          "Configuration Packages (via Implementation Projects)",
+          "Data Import via FBDI",
+          "REST API de configuracao"
+        ],
+        "correctIndex": 1,
+        "explanation": "Configuration Packages, gerenciados atraves de Implementation Projects, permitem exportar e importar configuracoes entre ambientes de forma controlada e auditavel. No EBS, a migracao de configuracoes entre ambientes dependia de ferramentas como FNDLOAD (para menus, lookups, workflows), scripts SQL e procedimentos manuais."
+      },
+      {
+        "question": "No modelo de seguranca do Fusion Cloud, o que substitui as Responsibilities do EBS?",
+        "options": [
+          "Security Profiles",
+          "Job Roles e Duty Roles",
+          "Access Control Lists (ACLs)",
+          "Operating Unit Security"
+        ],
+        "correctIndex": 1,
+        "explanation": "No Fusion, o modelo RBAC usa Job Roles (equivalente a Responsibilities do EBS) e Duty Roles (agrupamentos de Privileges). Um usuario recebe Job Roles que contem Duty Roles, que por sua vez contem Privileges atomicos. Isso oferece granularidade muito maior que o modelo Responsibility > Menu > Function do EBS."
+      },
+      {
+        "question": "Qual e a forma mais rapida de navegar para uma funcionalidade especifica no Oracle Fusion Cloud?",
+        "options": [
+          "Navigator lateral > expandir menus > selecionar funcionalidade",
+          "Home Page > Springboard > selecionar icone do modulo",
+          "Barra de busca global (Search) > digitar nome da funcionalidade",
+          "Favoritos > selecionar funcionalidade salva"
+        ],
+        "correctIndex": 2,
+        "explanation": "A barra de busca global (icone de lupa no topo da pagina) e a forma mais rapida de navegar, pois voce pode digitar o nome da funcionalidade (ex: 'Create Journal') e acessar diretamente. Esse recurso nao existia no EBS, onde a navegacao era exclusivamente por menus hierarquicos."
+      },
+      {
+        "question": "Qual e a sequencia correta do ciclo de vida de um Sandbox no Fusion Cloud?",
+        "options": [
+          "Criar > Publicar > Testar > Ativar",
+          "Criar > Ativar > Configurar/Testar > Publicar ou Deletar",
+          "Ativar > Criar > Configurar > Publicar",
+          "Configurar > Criar Sandbox > Testar > Aplicar"
+        ],
+        "correctIndex": 1,
+        "explanation": "O ciclo correto e: Criar o Sandbox > Ativar (entrar nele) > Fazer configuracoes e testar > Publicar (aplicar ao ambiente principal) ou Deletar (descartar). Uma barra amarela no topo da tela indica quando voce esta dentro de um Sandbox ativo."
+      },
+      {
+        "question": "No processo de update trimestral do Fusion, qual ambiente recebe o update primeiro?",
+        "options": [
+          "Production (POD1)",
+          "Test (POD2)",
+          "Development (POD3)",
+          "Todos os ambientes simultaneamente"
+        ],
+        "correctIndex": 1,
+        "explanation": "O update e aplicado primeiro no ambiente de Test (POD2), dando ao cliente um periodo (geralmente 4 semanas) para testar e validar antes que o update seja aplicado ao ambiente de Production (POD1). Isso permite identificar e resolver problemas antes de afetar o ambiente produtivo."
+      },
+      {
+        "question": "Qual ferramenta do Fusion Cloud e usada para criar campos customizados e logica de negocios em paginas de aplicacao?",
+        "options": [
+          "Forms Personalization (equivalente ao EBS)",
+          "Oracle APEX",
+          "Application Composer",
+          "SQL Developer"
+        ],
+        "correctIndex": 2,
+        "explanation": "O Application Composer e a ferramenta do Fusion Cloud para criar campos customizados, objetos, regras de validacao e logica de negocios. Ele substitui o Forms Personalization e Custom.pll do EBS. Diferente do EBS onde personalizacoes podiam ser feitas diretamente no codigo, no Fusion todas as personalizacoes devem usar ferramentas suportadas como Application Composer."
+      }
+    ]
+  },
+  "3": {
+    "id": 3,
+    "title": "Estrutura Organizacional e Setup Financeiro",
+    "description": "Enterprise Structure, Legal Entity, Business Unit, Ledger, Chart of Accounts, Calendar, Currency e setup financeiro completo",
+    "estimatedTime": "4h",
+    "ebsEquivalent": "EBS Set of Books, Operating Units, Multi-Org",
+    "lesson": {
+      "sections": [
+        {
+          "title": "Enterprise Structure: Visao Geral e Conceitos Fundamentais",
+          "content": "<p>A <strong>Enterprise Structure</strong> no Oracle Fusion Cloud ERP define como sua organizacao e representada no sistema. E o alicerce sobre o qual todas as transacoes financeiras sao registradas e reportadas. Uma configuracao correta da estrutura organizacional e critica para o sucesso da implementacao.</p><p>Os principais componentes da Enterprise Structure sao:</p><ul><li><strong>Enterprise</strong>: a organizacao como um todo (ex: Grupo XYZ S.A.)</li><li><strong>Legal Entity</strong>: entidade juridica registrada perante orgaos reguladores (CNPJ no Brasil)</li><li><strong>Business Unit</strong>: unidade operacional que processa transacoes (substituiu o Operating Unit do EBS)</li><li><strong>Reference Data Sets</strong>: conjuntos de dados de referencia compartilhados entre Business Units</li><li><strong>Ledger</strong>: livro contabil associado a uma Legal Entity</li></ul><div class='info-box'><strong>Comparacao com EBS (FUNDAMENTAL):</strong> Esta e a mudanca mais significativa do EBS para o Fusion. No EBS, a estrutura era: Set of Books (livro contabil) + Operating Unit (unidade operacional via Multi-Org) + Inventory Organization. No Fusion, a Oracle redesenhou completamente: Set of Books virou <strong>Ledger</strong>, Operating Unit virou <strong>Business Unit</strong>, e foi adicionado o conceito de <strong>Legal Entity</strong> como entidade juridica separada. No EBS, a Legal Entity era configurada via HR Organization, o que era confuso. No Fusion, Legal Entity e um componente de primeira classe da Enterprise Structure.</div><p>A relacao entre os componentes segue esta hierarquia:</p><div class='code-block'><div class='code-header'><span>Hierarquia Enterprise Structure</span></div>Enterprise (Grupo Corporativo)<br>  ├── Legal Entity 1 (CNPJ 1)<br>  │   ├── Business Unit A (Vendas SP)<br>  │   │   └── Ledger: BR Primary Ledger<br>  │   └── Business Unit B (Compras SP)<br>  │       └── Ledger: BR Primary Ledger<br>  └── Legal Entity 2 (CNPJ 2)<br>      └── Business Unit C (Operacoes RJ)<br>          └── Ledger: BR Primary Ledger</div><p>Uma Legal Entity pode ter multiplas Business Units, e multiplas Legal Entities podem compartilhar o mesmo Ledger. Essa flexibilidade e muito maior que no EBS.</p>"
+        },
+        {
+          "title": "Legal Entity e Business Unit: Configuracao Detalhada",
+          "content": "<p>A <strong>Legal Entity</strong> no Fusion Cloud representa uma entidade juridicamente constituida. No Brasil, cada Legal Entity corresponde a um CNPJ. Ela e usada para fins legais e fiscais: emissao de notas fiscais, declaracoes tributarias, demonstracoes financeiras legais.</p><p>Configuracoes principais de uma Legal Entity:</p><ul><li><strong>Legal Entity Name</strong>: nome da entidade juridica</li><li><strong>Legal Entity Identifier</strong>: CNPJ (no Brasil)</li><li><strong>Registration Number</strong>: inscricao estadual, municipal</li><li><strong>Legal Address</strong>: endereco registrado</li><li><strong>Legal Employer</strong>: flag indicando se e empregadora (relevante para HCM)</li></ul><div class='info-box'><strong>Comparacao com EBS:</strong> No EBS, a Legal Entity era configurada como uma HR Organization com classificacao 'Legal Entity'. Era necessario usar a funcionalidade 'Define Legal Entity' dentro do HR e depois associar ao Set of Books. Esse processo era confuso porque misturava conceitos de HR com Financials. No Fusion, a Legal Entity e configurada diretamente no Setup and Maintenance > Enterprise Structure, de forma clara e independente. Voce nao precisa mais navegar pelo HR para configurar estrutura financeira.</div><p>A <strong>Business Unit</strong> e a unidade operacional que processa transacoes no dia a dia. Ela substitui o Operating Unit do EBS, mas com mais flexibilidade.</p><p>Diferencas-chave entre Business Unit (Fusion) e Operating Unit (EBS):</p><ul><li>No EBS, Operating Units eram atreladas a um unico Set of Books. No Fusion, Business Units podem acessar multiplos Ledgers via Data Access Sets.</li><li>No EBS, Operating Units usavam Multi-Org para controlar acesso a dados. No Fusion, o controle e feito via Reference Data Sets e Data Roles.</li><li>No EBS, trocar de Operating Unit exigia mudar de Responsibility. No Fusion, usuarios podem acessar multiplas Business Units com um unico login, trocando o contexto via seletor.</li></ul><p><strong>Reference Data Sets</strong> permitem compartilhar ou segregar dados de referencia (como Lookups, Payment Terms, Tax Codes) entre Business Units. Isso e muito mais flexivel que o modelo do EBS.</p><div class='key-point'>Uma Business Unit DEVE estar associada a pelo menos uma Legal Entity (chamada Default Legal Entity). Essa associacao determina sob qual entidade juridica as transacoes serao registradas por padrao.</div>"
+        },
+        {
+          "title": "Ledger Setup: Primary Ledger, Secondary Ledger e Reporting Currency",
+          "content": "<p>O <strong>Ledger</strong> no Fusion Cloud e o livro contabil que registra todas as transacoes financeiras. Ele substitui o conceito de <strong>Set of Books</strong> do EBS, mas com muito mais funcionalidades.</p><p>Existem tres tipos de Ledger no Fusion:</p><ol><li><strong>Primary Ledger</strong>: o livro contabil principal, obrigatorio. Registra as transacoes na moeda funcional da empresa e seguindo as normas contabeis primarias (ex: BR GAAP/CPC).</li><li><strong>Secondary Ledger</strong>: livro contabil secundario, opcional. Usado quando a empresa precisa reportar em normas contabeis diferentes (ex: IFRS, US GAAP) ou com plano de contas diferente.</li><li><strong>Reporting Currency</strong>: permite manter saldos em moedas adicionais sem um ledger separado.</li></ol><div class='info-box'><strong>Comparacao com EBS:</strong> No EBS, o Set of Books era o unico tipo de livro contabil. Se voce precisava reportar em IFRS e BR GAAP, criava dois Sets of Books separados e usava o MRC (Multiple Reporting Currencies) para moedas adicionais. No Fusion, o Primary Ledger + Secondary Ledger + Reporting Currency substituem tudo isso de forma integrada. A grande vantagem e que Secondary Ledgers podem usar um Chart of Accounts, calendario e moeda diferentes do Primary Ledger — algo que no EBS exigia instalacoes completamente separadas com Global Consolidation System (GCS).</div><p>Componentes obrigatorios de um Ledger:</p><ul><li><strong>Chart of Accounts</strong>: plano de contas (estrutura de segmentos)</li><li><strong>Accounting Calendar</strong>: calendario contabil (periodos)</li><li><strong>Currency</strong>: moeda funcional (ex: BRL)</li><li><strong>Accounting Method</strong> (Subledger Accounting Method): metodo de contabilizacao dos subledgers</li></ul><p>Cada Legal Entity e associada a um Primary Ledger. Multiplas Legal Entities podem compartilhar o mesmo Primary Ledger se usarem o mesmo plano de contas, calendario e moeda.</p><div class='code-block'><div class='code-header'><span>Exemplo de Configuracao de Ledger</span></div>Primary Ledger: BR Primary Ledger<br>  - Chart of Accounts: BR Plano de Contas<br>  - Calendar: BR Calendario Fiscal<br>  - Currency: BRL<br>  - Accounting Method: Standard Accrual<br><br>Secondary Ledger: IFRS Reporting Ledger<br>  - Chart of Accounts: IFRS Chart of Accounts<br>  - Calendar: BR Calendario Fiscal<br>  - Currency: USD<br>  - Accounting Method: IFRS Accrual</div>"
+        },
+        {
+          "title": "Chart of Accounts: Estrutura, Value Sets e Hierarquias",
+          "content": "<p>O <strong>Chart of Accounts (CoA)</strong> no Fusion Cloud define a estrutura de segmentos usada para classificar e reportar transacoes contabeis. Ele e construido sobre o conceito de <strong>Account Combinations</strong> formadas por multiplos segmentos.</p><p>Componentes do Chart of Accounts:</p><ul><li><strong>Chart of Accounts Structure</strong>: define quais segmentos existem e sua ordem</li><li><strong>Chart of Accounts Instance</strong>: uma instancia especifica da estrutura com Value Sets atribuidos</li><li><strong>Segments</strong>: cada parte da combinacao contabil (ex: Empresa, Centro de Custo, Conta, Projeto)</li><li><strong>Value Sets</strong>: listas de valores validos para cada segmento</li><li><strong>Account Hierarchies (Trees)</strong>: hierarquias que organizam valores de segmentos para reporting e rollup</li></ul><div class='info-box'><strong>Comparacao com EBS:</strong> No EBS, o Chart of Accounts era configurado via Key Flexfield (Accounting Flexfield) com segmentos definidos pelo usuario. O conceito e similar no Fusion, mas a terminologia mudou: o Key Flexfield agora se chama Chart of Accounts Structure, e os Value Sets ganharam uma interface de configuracao muito mais amigavel. A maior diferenca e no conceito de <strong>Trees (Hierarquias)</strong>: no EBS, voce usava Parent-Child Ranges para definir rollups (ex: conta 4000 a 4999 = Total Receitas). No Fusion, Trees substituem os Parent-Child Ranges com uma interface visual de arvore hierarquica, muito mais intuitiva e poderosa.</div><p>Segmentos tipicos em um Chart of Accounts brasileiro:</p><div class='code-block'><div class='code-header'><span>Estrutura Tipica de CoA</span></div>Segmento 1: Empresa (identifica a Legal Entity) - 3 digitos<br>Segmento 2: Centro de Custo (departamento/area) - 5 digitos<br>Segmento 3: Conta Contabil (natureza contabil) - 6 digitos<br>Segmento 4: Projeto (para controle por projeto) - 5 digitos<br>Segmento 5: Intercompany (para eliminacoes) - 3 digitos<br>Segmento 6: Futuro (reservado para expansao) - 4 digitos<br><br>Exemplo: 001-10100-110001-00000-000-0000<br>(Empresa 001, CC 10100, Conta Caixa, sem projeto, sem intercompany)</div><p><strong>Trees (Hierarquias)</strong> sao fundamentais para reporting. Cada Value Set pode ter multiplas Trees, permitindo diferentes visoes dos mesmos dados. Por exemplo, a conta 'Caixa e Equivalentes' pode ter uma Tree para reporting BR GAAP e outra para IFRS.</p><p>Para configurar o CoA no Fusion, acesse: Setup and Maintenance > Financials > General Ledger > Manage Chart of Accounts Structures.</p><div class='warning-box'><strong>Atencao:</strong> O Chart of Accounts e uma das configuracoes mais criticas e dificeis de alterar apos o go-live. No EBS, adicionar segmentos ao Accounting Flexfield era possivel, mas arriscado. No Fusion, a recomendacao e a mesma: planeje cuidadosamente antes de configurar. Mudancas estruturais apos o go-live podem exigir reimplementacao.</div>"
+        },
+        {
+          "title": "Accounting Calendar, Currency e Conversion Rate Types",
+          "content": "<p>O <strong>Accounting Calendar</strong> define os periodos contabeis usados para abertura, lancamento e fechamento de transacoes no Ledger. O <strong>Currency</strong> e as <strong>Conversion Rate Types</strong> controlam como transacoes em moedas estrangeiras sao convertidas.</p><p><strong>Accounting Calendar:</strong></p><ul><li>Define os periodos contabeis (mensal, 4-4-5, 13 periodos, etc.)</li><li>Inclui periodos de ajuste para lancamentos de fechamento</li><li>Controla abertura e fechamento de periodos</li><li>Pode ser compartilhado entre multiplos Ledgers</li></ul><div class='info-box'><strong>Comparacao com EBS:</strong> O conceito de Accounting Calendar e muito similar entre EBS e Fusion. No EBS, voce configurava o calendario em GL > Setup > Financials > Calendars > Accounting e depois associava ao Set of Books. No Fusion, a configuracao e feita em Setup and Maintenance > Financials > Manage Accounting Calendars. A principal diferenca e que no Fusion o calendario pode ter periodos com formatos variados (nao precisa ser estritamente mensal) e a interface de configuracao e muito mais visual, permitindo gerar periodos automaticamente para varios anos de uma vez.</div><p><strong>Currency Setup:</strong></p><p>O Fusion vem pre-configurado com todas as moedas ISO. Voce precisa apenas habilitar as moedas que sua empresa utiliza. A moeda funcional (Currency) do Ledger determina em qual moeda os saldos contabeis sao mantidos.</p><p><strong>Conversion Rate Types:</strong></p><p>Tipos de taxas de conversao definem como transacoes em moedas estrangeiras sao convertidas para a moeda funcional:</p><ul><li><strong>Spot</strong>: taxa do dia da transacao</li><li><strong>Corporate</strong>: taxa corporativa padrao definida pela empresa</li><li><strong>Period End</strong>: taxa de fim de periodo para reavaliacao</li><li><strong>User</strong>: taxa informada manualmente pelo usuario na transacao</li></ul><div class='code-block'><div class='code-header'><span>Configurar Daily Rates via Interface</span></div>Setup and Maintenance > Financials > Manage Daily Rates<br><br>Ou via upload em massa:<br>- File-Based Data Import (FBDI): template 'GL Daily Rates'<br>- Upload arquivo CSV com: From Currency, To Currency, Date, Rate Type, Rate</div><p>Para empresas brasileiras, e comum configurar:</p><ul><li>Moeda funcional: BRL (Real Brasileiro)</li><li>Rate Type 'PTAX': taxa oficial do Banco Central para transacoes em USD</li><li>Rate Type 'Corporate': taxa interna da empresa para planejamento</li></ul><div class='key-point'>Carregue as taxas de conversao diariamente. No Fusion, isso pode ser automatizado via integracao (OIC) com feeds de taxas de mercado ou do Banco Central. No EBS, isso geralmente era feito via GL > Setup > Currencies > Daily Rates com upload manual.</div>"
+        },
+        {
+          "title": "Intercompany Setup: Transacoes entre Entidades",
+          "content": "<p>O <strong>Intercompany</strong> no Fusion Cloud gerencia transacoes financeiras entre diferentes Legal Entities ou Business Units dentro do mesmo grupo corporativo. E essencial para empresas com multiplas entidades juridicas que realizam transacoes entre si.</p><p>Componentes do Intercompany Setup:</p><ul><li><strong>Intercompany Organizations</strong>: definicao de quais entidades participam de transacoes intercompany</li><li><strong>Intercompany Balancing Rules</strong>: regras que determinam como lancamentos intercompany sao gerados automaticamente</li><li><strong>Intercompany Accounts</strong>: contas contabeis usadas para registrar a contra-partida intercompany (a receber/a pagar intercompany)</li><li><strong>Intercompany Transaction Types</strong>: tipos de transacao permitidos entre entidades</li></ul><div class='info-box'><strong>Comparacao com EBS:</strong> No EBS, o Intercompany era tratado de formas diferentes dependendo do modulo. No GL, voce usava Intercompany balancing segment e configurava 'Intercompany Accounts' no Set of Books. No AP/AR, voce configurava transacoes intercompany via Advanced Global Intercompany System (AGIS) ou manualmente. No Fusion, o Intercompany e um modulo unificado e integrado. O conceito de 'Balancing Segment' continua, mas agora existe um segmento dedicado chamado 'Intercompany Segment' no Chart of Accounts que e populado automaticamente. A grande melhoria e a automacao: no Fusion, ao registrar uma transacao AP em uma Business Unit, o sistema pode gerar automaticamente o lancamento AR na outra Business Unit.</div><p>O fluxo de uma transacao intercompany no Fusion:</p><ol><li>Transacao originada em uma Business Unit (ex: BU-SP faz uma compra interna de BU-RJ)</li><li>Sistema identifica que as Business Units pertencem a Legal Entities diferentes</li><li>Lancamento automatico de Intercompany Receivable na Legal Entity fornecedora</li><li>Lancamento automatico de Intercompany Payable na Legal Entity compradora</li><li>Reconciliacao e eliminacao para fins de consolidacao</li></ol><div class='code-block'><div class='code-header'><span>Configuracao Basica Intercompany</span></div>1. Setup and Maintenance > Financials > Intercompany<br>2. Define Intercompany Organizations<br>3. Configure Intercompany Balancing Rules:<br>   - Source: segmento Empresa do CoA<br>   - Intercompany: segmento Intercompany do CoA<br>4. Define contas default: IC Receivable e IC Payable<br>5. Configure Transaction Types permitidos</div><div class='warning-box'><strong>Importante:</strong> O segmento Intercompany no Chart of Accounts deve ser planejado na fase de design. Adicionar um segmento intercompany apos o go-live e extremamente complexo, tanto no EBS quanto no Fusion. Defina esse segmento desde o inicio da implementacao.</div>"
+        },
+        {
+          "title": "Migracoes Conceituais: De EBS para Fusion Cloud",
+          "content": "<p>Para profissionais que vem do Oracle EBS, e crucial entender as mudancas conceituais na terminologia e na arquitetura da estrutura organizacional. Esta secao resume as principais diferencas e oferece um guia de referencia rapida.</p><p><strong>Tabela de Equivalencias EBS vs Fusion:</strong></p><div class='code-block'><div class='code-header'><span>Mapeamento EBS → Fusion Cloud</span></div>EBS Set of Books          → Fusion Ledger (Primary/Secondary)<br>EBS Operating Unit        → Fusion Business Unit<br>EBS Inventory Org         → Fusion Inventory Organization (mantido)<br>EBS Legal Entity (via HR) → Fusion Legal Entity (entidade propria)<br>EBS Responsibility        → Fusion Job Role + Data Role<br>EBS Multi-Org             → Fusion Reference Data Sets + Data Security<br>EBS Profile Options       → Fusion Setup Tasks + Feature Opt-In<br>EBS Key Flexfield (AFF)   → Fusion Chart of Accounts Structure<br>EBS Value Sets            → Fusion Value Sets (interface melhorada)<br>EBS Parent Ranges (FSG)   → Fusion Trees (Hierarquias visuais)<br>EBS MRC                   → Fusion Reporting Currency<br>EBS GCS (Consolidation)   → Fusion Secondary Ledger + Financial Consolidation Hub<br>EBS Cross-Validation Rules → Fusion Cross-Validation Rules (similar)<br>EBS FNDLOAD              → Fusion Configuration Packages</div><div class='info-box'><strong>Mudancas Conceituais Importantes:</strong><br><br><strong>1. Set of Books → Ledger:</strong> Nao e apenas uma mudanca de nome. O Ledger no Fusion suporta nativamente Secondary Ledgers e Reporting Currencies integrados, eliminando a necessidade de MRC e GCS separados.<br><br><strong>2. Operating Unit → Business Unit:</strong> A Business Unit e mais flexivel que o Operating Unit. No EBS, um Operating Unit era rigidamente atrelado a um Set of Books. No Fusion, uma Business Unit pode acessar dados de multiplos Ledgers via Data Access Sets.<br><br><strong>3. Multi-Org → Reference Data Sets:</strong> No EBS, Multi-Org controlava acesso a dados por Operating Unit e era binario (acesso total ou nenhum). No Fusion, Reference Data Sets permitem compartilhar ou segregar dados de referencia de forma granular entre Business Units. Isso significa que duas BUs podem compartilhar a mesma lista de fornecedores mas ter listas de Payment Terms separadas.<br><br><strong>4. Legal Entity:</strong> No EBS, Legal Entity era um conceito derivado de HR Organization com classificacao especifica. No Fusion, Legal Entity e um componente de primeira classe com atributos legais proprios (CNPJ, enderecos legais, registros fiscais).</div><p>A transicao conceitual mais importante para arquitetos funcionais e entender que o Fusion adota uma <strong>separacao clara entre estrutura legal (Legal Entity), operacional (Business Unit) e contabil (Ledger)</strong>. No EBS, esses conceitos eram frequentemente misturados, levando a configuracoes confusas em organizacoes complexas.</p><div class='key-point'>Ao planejar uma migracao EBS para Fusion, comece mapeando sua estrutura organizacional atual (Sets of Books, Operating Units, Legal Entities) para a nova estrutura (Ledgers, Business Units, Legal Entities). Esse mapeamento e o fundamento de todo o projeto de implementacao.</div>"
+        }
+      ],
+      "keyPoints": [
+        "A Enterprise Structure do Fusion separa claramente tres conceitos: Legal Entity (entidade juridica/CNPJ), Business Unit (unidade operacional que substitui o Operating Unit do EBS) e Ledger (livro contabil que substitui o Set of Books do EBS).",
+        "Ledgers no Fusion suportam nativamente Primary Ledger, Secondary Ledger e Reporting Currency, eliminando a necessidade de MRC e GCS separados que eram usados no EBS.",
+        "O Chart of Accounts usa Trees (hierarquias visuais) em vez de Parent-Child Ranges do EBS, oferecendo uma interface muito mais intuitiva para definir rollups e agrupamentos contabeis.",
+        "Reference Data Sets substituem o Multi-Org do EBS, permitindo compartilhar ou segregar dados de referencia de forma granular entre Business Units — muito mais flexivel que o modelo binario do EBS.",
+        "O Intercompany no Fusion e um modulo unificado com geracao automatica de lancamentos entre entidades, muito mais integrado que o AGIS ou processos manuais do EBS."
+      ],
+      "practicalExercises": [
+        "Desenhe a Enterprise Structure da sua empresa (ou uma empresa ficticia) mapeando: Enterprise > Legal Entities (com CNPJs) > Business Units > Ledgers. Compare o desenho com como essa mesma estrutura seria representada no EBS (Sets of Books, Operating Units, HR Organizations). Identifique onde os conceitos divergem.",
+        "No Setup and Maintenance do Fusion (ambiente de demo ou sandbox), navegue ate Manage Legal Entities e crie uma Legal Entity com dados ficticios. Em seguida, crie uma Business Unit associada a essa Legal Entity. Compare o processo com a criacao de um Operating Unit no EBS (onde voce precisava ir ao HR > Define Organization).",
+        "Configure um Chart of Accounts com 5 segmentos (Empresa, Centro de Custo, Conta, Projeto, Intercompany). Crie Value Sets para cada segmento, popule com valores de exemplo e crie uma Tree (hierarquia) para o segmento de Conta Contabil. Compare a experiencia de configuracao com o Accounting Flexfield do EBS.",
+        "Configure um Primary Ledger completo associando: Chart of Accounts, Accounting Calendar (12 meses + 1 ajuste), Currency (BRL) e Accounting Method. Em seguida, configure um Reporting Currency em USD. Compare com o processo de criacao de Set of Books + MRC no EBS."
+      ]
+    },
+    "quiz": [
+      {
+        "question": "No Oracle Fusion Cloud, qual componente substitui o Operating Unit do EBS?",
+        "options": [
+          "Legal Entity",
+          "Business Unit",
+          "Reference Data Set",
+          "Ledger"
+        ],
+        "correctIndex": 1,
+        "explanation": "A Business Unit no Fusion Cloud substitui o Operating Unit do EBS como a unidade operacional que processa transacoes. Porem, a Business Unit e mais flexivel: pode acessar multiplos Ledgers, nao esta rigidamente atrelada a um unico livro contabil, e o controle de acesso a dados e feito via Reference Data Sets em vez de Multi-Org."
+      },
+      {
+        "question": "Qual a principal diferenca entre Set of Books (EBS) e Ledger (Fusion Cloud)?",
+        "options": [
+          "Sao exatamente a mesma coisa, apenas com nome diferente",
+          "O Ledger no Fusion suporta nativamente Secondary Ledgers e Reporting Currencies integrados, eliminando a necessidade de MRC e GCS separados",
+          "O Ledger no Fusion nao suporta multiplas moedas",
+          "O Set of Books do EBS era mais flexivel que o Ledger do Fusion"
+        ],
+        "correctIndex": 1,
+        "explanation": "O Ledger do Fusion nao e apenas uma mudanca de nome. Ele suporta nativamente tres tipos: Primary Ledger, Secondary Ledger (para normas contabeis diferentes) e Reporting Currency (para saldos em moedas adicionais). No EBS, essas funcionalidades requeriam modulos separados: MRC para multiplas moedas e GCS para consolidacao com planos de contas diferentes."
+      },
+      {
+        "question": "O que sao Reference Data Sets no Fusion Cloud e o que eles substituem do EBS?",
+        "options": [
+          "Conjuntos de dados de referencia que substituem os Value Sets do EBS",
+          "Conjuntos de dados que substituem o Multi-Org do EBS, permitindo compartilhar ou segregar dados de referencia entre Business Units de forma granular",
+          "Grupos de relatorios que substituem o FSG do EBS",
+          "Conjuntos de seguranca que substituem as Responsibilities do EBS"
+        ],
+        "correctIndex": 1,
+        "explanation": "Reference Data Sets substituem o Multi-Org do EBS como mecanismo de compartilhamento/segregacao de dados entre unidades operacionais. A diferenca crucial e que no EBS o Multi-Org era binario (acesso total ou nenhum a um Operating Unit), enquanto Reference Data Sets permitem granularidade: duas Business Units podem compartilhar fornecedores mas ter Payment Terms separados."
+      },
+      {
+        "question": "Quais sao os componentes obrigatorios para configurar um Primary Ledger no Fusion Cloud?",
+        "options": [
+          "Legal Entity, Business Unit, Chart of Accounts, Currency",
+          "Chart of Accounts, Accounting Calendar, Currency, Subledger Accounting Method",
+          "Chart of Accounts, Currency, Tax Configuration, Intercompany Rules",
+          "Business Unit, Reference Data Set, Calendar, Chart of Accounts"
+        ],
+        "correctIndex": 1,
+        "explanation": "Os quatro componentes obrigatorios de um Ledger sao: Chart of Accounts (plano de contas), Accounting Calendar (calendario contabil), Currency (moeda funcional) e Subledger Accounting Method (metodo de contabilizacao). No EBS, os componentes de um Set of Books eram similares: Chart of Accounts, Period Type/Calendar e Currency."
+      },
+      {
+        "question": "No Fusion Cloud, o que sao Trees no contexto do Chart of Accounts?",
+        "options": [
+          "Arvores de navegacao do sistema, semelhantes ao Navigator do EBS",
+          "Hierarquias visuais que organizam valores de segmentos para rollup e reporting, substituindo os Parent-Child Ranges do EBS",
+          "Estruturas de dados para armazenar transacoes historicas",
+          "Diagramas da Enterprise Structure gerados automaticamente"
+        ],
+        "correctIndex": 1,
+        "explanation": "Trees sao hierarquias visuais no Fusion que organizam os valores de segmentos do Chart of Accounts em estruturas de arvore para fins de rollup, reporting e consolidacao. Elas substituem os Parent-Child Ranges usados no FSG (Financial Statement Generator) do EBS, oferecendo uma interface muito mais intuitiva e flexivel. Um Value Set pode ter multiplas Trees para diferentes perspectivas de reporting."
+      },
+      {
+        "question": "Como a Legal Entity e tratada diferentemente no Fusion Cloud em comparacao com o EBS?",
+        "options": [
+          "No Fusion, Legal Entity nao existe mais como conceito",
+          "No Fusion, Legal Entity e um componente de primeira classe com atributos proprios, enquanto no EBS era configurada como uma HR Organization com classificacao especifica",
+          "No EBS, Legal Entity era mais sofisticada que no Fusion",
+          "No Fusion e no EBS, Legal Entity e configurada exatamente da mesma forma"
+        ],
+        "correctIndex": 1,
+        "explanation": "No EBS, a Legal Entity era configurada dentro do HR como uma Organization com classificacao 'Legal Entity', misturando conceitos de HR e Financials. No Fusion, Legal Entity e um componente de primeira classe da Enterprise Structure, com atributos legais proprios (CNPJ, enderecos legais, registros fiscais), configurada diretamente no Setup and Maintenance sem depender do modulo de HR."
+      },
+      {
+        "question": "Qual a finalidade de um Secondary Ledger no Fusion Cloud?",
+        "options": [
+          "Servir como backup do Primary Ledger em caso de falha",
+          "Registrar transacoes rejeitadas que nao puderam ser lancadas no Primary Ledger",
+          "Permitir reporting em normas contabeis diferentes (ex: IFRS vs BR GAAP) ou com plano de contas diferente",
+          "Armazenar transacoes historicas que foram purgadas do Primary Ledger"
+        ],
+        "correctIndex": 2,
+        "explanation": "O Secondary Ledger e usado quando a empresa precisa reportar seguindo normas contabeis diferentes do Primary Ledger. Por exemplo, se o Primary Ledger usa BR GAAP, um Secondary Ledger pode ser configurado para IFRS com um Chart of Accounts e moeda diferentes. No EBS, essa funcionalidade era alcancada com dois Sets of Books separados e o GCS (Global Consolidation System), um processo muito mais complexo."
+      },
+      {
+        "question": "Qual segmento do Chart of Accounts deve ser planejado desde o inicio da implementacao e e dificil de adicionar apos o go-live?",
+        "options": [
+          "Segmento de Centro de Custo",
+          "Segmento de Conta Contabil",
+          "Segmento Intercompany",
+          "Segmento de Empresa"
+        ],
+        "correctIndex": 2,
+        "explanation": "O segmento Intercompany deve ser planejado desde o inicio porque adicionar segmentos ao Chart of Accounts apos o go-live e extremamente complexo e arriscado, tanto no EBS quanto no Fusion. O segmento Intercompany e especialmente critico porque e populado automaticamente pelo sistema durante transacoes entre entidades, e sua ausencia impede o uso do modulo Intercompany."
+      },
+      {
+        "question": "No contexto de taxas de conversao de moeda no Fusion Cloud, qual Rate Type e normalmente usado para a taxa oficial do Banco Central do Brasil?",
+        "options": [
+          "Spot",
+          "Corporate",
+          "PTAX (customizado)",
+          "User"
+        ],
+        "correctIndex": 2,
+        "explanation": "Para empresas brasileiras, e comum criar um Rate Type customizado chamado 'PTAX' para representar a taxa oficial de cambio do Banco Central do Brasil. O tipo 'Spot' e para taxas de mercado do dia, 'Corporate' para taxas internas da empresa, e 'User' para taxas informadas manualmente. O carregamento de taxas pode ser automatizado via FBDI ou integracao OIC."
+      },
+      {
+        "question": "Uma Business Unit no Fusion Cloud DEVE estar obrigatoriamente associada a qual componente?",
+        "options": [
+          "Um Secondary Ledger",
+          "Uma Default Legal Entity",
+          "Um Reference Data Set exclusivo",
+          "Uma Inventory Organization"
+        ],
+        "correctIndex": 1,
+        "explanation": "Toda Business Unit no Fusion Cloud deve estar associada a pelo menos uma Default Legal Entity. Essa associacao determina sob qual entidade juridica (CNPJ, no caso do Brasil) as transacoes processadas por aquela Business Unit serao registradas por padrao. No EBS, o Operating Unit era associado a um Set of Books (e indiretamente a uma Legal Entity via HR Organization)."
+      }
+    ]
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "title": "AWS DevOps Roadmap - Do Junior a Referência",
+  "description": "Roadmap completo para se tornar referência em AWS, com foco em DevOps e comparações com Azure",
+  "categories": [
+    {
+      "name": "Fundamentos",
+      "icon": "foundation",
+      "modules": [1, 2, 3]
+    },
+    {
+      "name": "Infraestrutura",
+      "icon": "infra",
+      "modules": [4, 5, 6]
+    },
+    {
+      "name": "DevOps & Automação",
+      "icon": "devops",
+      "modules": [7, 8, 9]
+    },
+    {
+      "name": "Segurança & Arquitetura",
+      "icon": "security",
+      "modules": [10, 11, 12]
+    }
+  ],
+  "modules": [
+    {
+      "id": 1,
+      "title": "Fundamentos AWS & IAM",
+      "description": "Conceitos base da AWS, regiões, AZs, console, CLI e o sistema de identidade e acesso (IAM)",
+      "estimatedTime": "4h",
+      "prerequisites": [],
+      "azureEquivalent": "Azure AD, RBAC, Azure CLI"
+    },
+    {
+      "id": 2,
+      "title": "Networking - VPC Deep Dive",
+      "description": "VPC, Subnets, Security Groups, NACLs, Internet/NAT Gateway, VPC Peering, Transit Gateway",
+      "estimatedTime": "5h",
+      "prerequisites": [1],
+      "azureEquivalent": "Azure VNet, NSGs, Azure Firewall"
+    },
+    {
+      "id": 3,
+      "title": "Compute - EC2 & Auto Scaling",
+      "description": "EC2, tipos de instância, AMIs, Auto Scaling Groups, Elastic Load Balancer (ALB/NLB)",
+      "estimatedTime": "4h",
+      "prerequisites": [1, 2],
+      "azureEquivalent": "Azure VMs, VMSS, Azure Load Balancer"
+    },
+    {
+      "id": 4,
+      "title": "Containers - ECS & Fargate",
+      "description": "ECS, Fargate, ECR, Task Definitions, Services, integração com ALB",
+      "estimatedTime": "4h",
+      "prerequisites": [3],
+      "azureEquivalent": "Azure Container Instances, Azure Container Registry"
+    },
+    {
+      "id": 5,
+      "title": "Kubernetes - EKS Deep Dive",
+      "description": "EKS, node groups, Fargate profiles, IRSA, ingress controllers, Karpenter, observabilidade",
+      "estimatedTime": "6h",
+      "prerequisites": [4],
+      "azureEquivalent": "AKS"
+    },
+    {
+      "id": 6,
+      "title": "Serverless - Lambda & API Gateway",
+      "description": "Lambda, API Gateway, Step Functions, EventBridge, SQS, SNS",
+      "estimatedTime": "4h",
+      "prerequisites": [1],
+      "azureEquivalent": "Azure Functions, API Management, Logic Apps"
+    },
+    {
+      "id": 7,
+      "title": "Storage & Databases",
+      "description": "S3, EBS, EFS, RDS, Aurora, DynamoDB, ElastiCache, estratégias de backup",
+      "estimatedTime": "5h",
+      "prerequisites": [1, 2],
+      "azureEquivalent": "Azure Blob, Managed Disks, Azure SQL, Cosmos DB"
+    },
+    {
+      "id": 8,
+      "title": "CI/CD na AWS",
+      "description": "CodeCommit, CodeBuild, CodePipeline, CodeDeploy, integração com GitHub Actions",
+      "estimatedTime": "4h",
+      "prerequisites": [1],
+      "azureEquivalent": "Azure DevOps Pipelines"
+    },
+    {
+      "id": 9,
+      "title": "IaC - CloudFormation, CDK & Terraform",
+      "description": "CloudFormation, AWS CDK, Terraform na AWS, state management, módulos, boas práticas",
+      "estimatedTime": "5h",
+      "prerequisites": [1],
+      "azureEquivalent": "ARM Templates, Bicep, Terraform"
+    },
+    {
+      "id": 10,
+      "title": "Monitoring & Observabilidade",
+      "description": "CloudWatch, X-Ray, CloudTrail, AWS Config, dashboards, alarmes, log insights",
+      "estimatedTime": "4h",
+      "prerequisites": [1],
+      "azureEquivalent": "Azure Monitor, Application Insights, Log Analytics"
+    },
+    {
+      "id": 11,
+      "title": "Security & Compliance",
+      "description": "KMS, Secrets Manager, WAF, Shield, GuardDuty, Security Hub, Well-Architected Security Pillar",
+      "estimatedTime": "5h",
+      "prerequisites": [1, 10],
+      "azureEquivalent": "Key Vault, Azure Security Center, Sentinel"
+    },
+    {
+      "id": 12,
+      "title": "Arquitetura & Well-Architected",
+      "description": "Well-Architected Framework, multi-account strategy (Organizations/Control Tower), cost optimization, disaster recovery",
+      "estimatedTime": "5h",
+      "prerequisites": [1, 2, 10, 11],
+      "azureEquivalent": "Azure Well-Architected, Management Groups, Azure Cost Management"
+    }
+  ]
+}
